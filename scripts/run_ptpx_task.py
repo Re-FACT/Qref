@@ -1,0 +1,956 @@
+#####################################################################
+# A script to run a PrimeTime PX with a given task configuration
+#####################################################################
+import os
+from os.path import dirname, abspath
+import glob
+import argparse
+import logging
+import re
+import time
+from datetime import timedelta
+from datetime import datetime
+from xml.dom import minidom
+import ptpx_tcl_writer
+import ptpx_task_manager
+import ptpx_device_manager
+import ptpx_job_manager
+import ptpx_report_manager
+import ptpx_sdc_manager
+
+#####################################################################
+# Error codes
+#####################################################################
+error_codes = {"SUCCESS": 0, "ERROR": 1, "FILE_ERROR": 2}
+
+# Constants
+PTPX_TCL_FNAME = "run_ptpx.tcl"
+BITSTREAM_SDC_FNAME = "bitstream.sdc"
+FPGA_NETLIST_TOP_MODULE = "fpga_top"
+NETLIST_NAME_TO_TRIM = "_icv_in_design"
+OPTION_NETLIST_TYPE_FROM_CONFIG = "__default__"
+
+space_limit = 80  # Maximum space tuned for the screen width
+
+#####################################################################
+# Initialize logger
+#####################################################################
+logging.basicConfig(format="%(levelname)s: %(message)s", level=logging.INFO)
+# logging.basicConfig(format="%(levelname)s: %(message)s", level=logging.DEBUG)
+
+
+#####################################################################
+# Generate the tcl script for a PTPX task
+def generate_ptpx_tcl_filename(tcldir):
+    return os.path.join(os.path.abspath(tcldir), PTPX_TCL_FNAME)
+
+
+#####################################################################
+# Generate the common parts of tcl script for a PTPX task which can fit multiple purpose:
+# - load design
+# - load pdk
+#####################################################################
+def generate_ptpx_tcl_common_part(
+    tcl_writer, task_mgr, device_mgr, use_custom_pdk, rootdir, top_module_name, no_spef
+):
+    num_errors = 0
+    config_root = os.getcwd()
+
+    # Add db one by one
+    selected_corner = task_mgr.corner()
+    sclib_corner = device_mgr.sclib_corner(selected_corner)
+    db_root = task_mgr.db_root()
+    if use_custom_pdk:
+        db_root = ""
+    for sc_lib in device_mgr.standard_cell_libs(db_root, sclib_corner, config_root):
+        tcl_writer.add_db(sc_lib)
+
+    # If there is no db available, skip
+    bram_corner = device_mgr.bram_corner(selected_corner)
+    bram_lib_fpath = device_mgr.bram_lib(rootdir, bram_corner)
+    if bram_lib_fpath:
+        tcl_writer.add_db(bram_lib_fpath)
+
+    # Add user defined db
+    for ext_db in task_mgr.netlist_link_path():
+        tcl_writer.add_db(os.path.abspath(ext_lib))
+
+    # Cache netlist names for spef usage
+    nlist_modules = {}
+
+    # Add netlist one by one
+    nlist_root_dir = task_mgr.netlist_root()
+    logging.info(f"Including netlist files under '{nlist_root_dir}'")
+    for src_file_postfix in [".v", ".v.gz"]:
+        for root, dirs, files in os.walk(nlist_root_dir, followlinks=True):
+            for src_file in files:
+                # Skip the files which should be excluded
+                if task_mgr.netlist_file_to_exclude(src_file):
+                    continue
+                # Only focus on specific file types
+                if not src_file.endswith(src_file_postfix):
+                    continue
+                src_file_path = os.path.join(root, src_file)
+                # Infer the module name by file name, used to find specific spef file
+                nlist_module = src_file.split(".")[0]
+                nlist_module = nlist_module.replace(NETLIST_NAME_TO_TRIM, "")
+                nlist_modules[nlist_module] = False
+                tcl_writer.add_netlist(os.path.abspath(src_file_path))
+    logging.info(f"Found and included {len(nlist_modules)} netlist files'")
+
+    # Add spef one by one
+    if task_mgr.include_rc_parasitics() and not no_spef:
+        spef_root_dir = task_mgr.spef_root()
+        logging.info(f"Including RC parasitics files under '{spef_root_dir}'")
+        spef_corner_tag = device_mgr.rc_corner(selected_corner)
+        logging.info(f"Selected RC corner: '{spef_corner_tag}'")
+        # If the design is not the top-level module, we need specific spef to be applied
+        spef_filters = []
+        if top_module_name != FPGA_NETLIST_TOP_MODULE:
+            spef_filters.append(top_module_name + "." + spef_corner_tag + ".spef")
+            spef_filters.append(top_module_name + "." + spef_corner_tag + ".spef.gz")
+        else:
+            spef_filters.append("." + spef_corner_tag + ".spef")
+            spef_filters.append("." + spef_corner_tag + ".spef.gz")
+        for src_file_postfix in spef_filters:
+            for root, dirs, files in os.walk(spef_root_dir, followlinks=True):
+                for src_file in files:
+                    # Only focus on specific file types
+                    if top_module_name != FPGA_NETLIST_TOP_MODULE:
+                        if src_file != src_file_postfix:
+                            continue
+                    else:
+                        if not src_file.endswith(src_file_postfix):
+                            continue
+                    src_file_path = os.path.join(root, src_file)
+                    # Get the module name by inferring from the spef file name, only include the spef which already exists in the nelist module list
+                    module_name = src_file.split(".")[0]
+                    module_name = module_name.replace(NETLIST_NAME_TO_TRIM, "")
+                    if module_name in nlist_modules.keys():
+                        # For top-level module, we do not need to associate any module
+                        if module_name == top_module_name:
+                            tcl_writer.add_rc_parasitics(os.path.abspath(src_file_path))
+                        else:
+                            tcl_writer.add_rc_parasitics(
+                                os.path.abspath(src_file_path), module_name
+                            )
+                        nlist_modules[module_name] = True
+
+    # Throw warnings for any module which has not been associated with spef
+    if task_mgr.include_rc_parasitics() and not no_spef:
+        if top_module_name == FPGA_NETLIST_TOP_MODULE:
+            for module_name in nlist_modules.keys():
+                if not nlist_modules[module_name]:
+                    logging.warning(
+                        f"Netlist module '{module_name}' does not assoicated with any RC paraistics. Please double check if it is intended."
+                    )
+        else:
+            if not nlist_modules[top_module_name]:
+                logging.warning(
+                    f"Netlist module '{top_module_name}' does not assoicated with any RC paraistics. Please double check if it is intended."
+                )
+
+    return num_errors
+
+
+#####################################################################
+# Generate the tcl script for a PTPX task for reporting area purpose
+#####################################################################
+def generate_ptpx_report_area_tcl_file(
+    tclfname, rootdir, task_mgr, device_mgr, use_custom_pdk, task_id, no_spef
+):
+    # Log runtime
+    start_time = time.time()
+
+    num_errors = 0
+
+    logging.info("Writing tcl file '" + str(tcl_fname) + "'...")
+
+    tcl_writer = ptpx_tcl_writer.PtpxTclWriter()
+    tcl_writer.set_purpose_report_area()
+    tcl_writer.set_time_unit(task_mgr.time_unit())
+
+    num_errors += generate_ptpx_tcl_common_part(
+        tcl_writer,
+        task_mgr,
+        device_mgr,
+        use_custom_pdk,
+        rootdir,
+        task_mgr.report_area_current_design(task_id),
+        no_spef,
+    )
+
+    # Specify the design name only for report timing
+    tcl_writer.set_design_name(task_mgr.report_area_current_design(task_id))
+
+    # Set report file
+    tcl_writer.set_report_area_file(task_mgr.report_area_report_file(task_id))
+    tcl_writer.set_remove_time_stamp(task_mgr.report_area_remove_time_stamp(task_id))
+
+    # Output to file
+    os.makedirs(os.path.dirname(tcl_fname), exist_ok=True)
+    tcl_writer.write(tcl_fname)
+
+    end_time = time.time()
+    time_diff = timedelta(seconds=(end_time - start_time))
+
+    time_str = "Write tcl took " + str(time_diff)
+    logging.info(time_str)
+
+    return num_errors
+
+
+#####################################################################
+# Generate the tcl script for a PTPX task for report timing purpose
+#####################################################################
+def generate_ptpx_report_timing_tcl_file(
+    tclfname,
+    rootdir,
+    task_mgr,
+    device_mgr,
+    use_custom_pdk,
+    bitstream_sdc_fname,
+    task_id,
+    design_id,
+    no_spef,
+):
+    # Log runtime
+    start_time = time.time()
+
+    num_errors = 0
+
+    logging.info("Writing tcl file '" + str(tcl_fname) + "'...")
+
+    tcl_writer = ptpx_tcl_writer.PtpxTclWriter()
+    tcl_writer.set_purpose_report_timing()
+    tcl_writer.set_time_unit(task_mgr.time_unit())
+
+    tcl_writer.add_appvar("timing_report_unconstrained_paths", "true")
+
+    # Only enable aocvm options when specified
+    if task_mgr.include_on_chip_variation():
+        tcl_writer.add_appvar("timing_aocvm_enable_analysis", "true")
+        tcl_writer.add_appvar("timing_aocvm_analysis_mode", "combined_launch_capture_depth")
+        tcl_writer.add_appvar("timing_enable_cumulative_incremental_derate", "true")
+
+    # Check number of designs
+    dsgn_ids = task_mgr.report_timing_designs(task_id)
+
+    num_errors += generate_ptpx_tcl_common_part(
+        tcl_writer,
+        task_mgr,
+        device_mgr,
+        use_custom_pdk,
+        rootdir,
+        task_mgr.report_timing_current_design(task_id, design_id),
+        no_spef,
+    )
+    # Add bitstream-related SDC
+    if bitstream_sdc_fname:
+        tcl_writer.add_sdc(bitstream_sdc_fname)
+
+    # Add sdc
+    for sdc_f in task_mgr.report_timing_sdc(task_id):
+        tcl_writer.add_sdc(sdc_f)
+
+    # Specify the design name only for report timing
+    tcl_writer.set_design_name(task_mgr.report_timing_current_design(task_id, design_id))
+
+    if task_mgr.report_timing_contain_timing_path(task_id):
+        # Set report file. There could be multiple report files, each of which is for a design
+        tcl_writer.set_report_timing_file(task_mgr.report_timing_report_file(task_id, design_id))
+        # Set report timing path information
+        tcl_writer.set_report_timing_from_pin(task_mgr.report_timing_from_pin(task_id))
+        tcl_writer.set_report_timing_to_pin(task_mgr.report_timing_to_pin(task_id))
+        tcl_writer.set_report_timing_from_edge(task_mgr.report_timing_from_edge(task_id))
+        tcl_writer.set_report_timing_to_edge(task_mgr.report_timing_to_edge(task_id))
+        tcl_writer.set_report_timing_through_pin(task_mgr.report_timing_through_pin(task_id))
+        tcl_writer.set_report_timing_max_delay(task_mgr.report_timing_max_delay(task_id))
+        tcl_writer.set_report_timing_min_delay(task_mgr.report_timing_min_delay(task_id))
+        tcl_writer.set_report_timing_delay_type(task_mgr.report_timing_delay_type(task_id))
+        tcl_writer.set_report_timing_clock_group(task_mgr.report_timing_clock_group(task_id))
+        tcl_writer.set_report_timing_nworst(task_mgr.report_timing_nworst(task_id))
+        tcl_writer.set_report_timing_max_paths(task_mgr.report_timing_max_paths(task_id))
+        tcl_writer.set_report_timing_show_details(task_mgr.report_timing_show_details(task_id))
+
+    if task_mgr.report_timing_contain_custom_commands(task_id):
+        for cust_cmd_id in task_mgr.report_timing_custom_commands(task_id):
+            tcl_writer.add_report_custom_command(
+                task_mgr.report_timing_custom_command(task_id, design_id, cust_cmd_id),
+                task_mgr.report_timing_custom_command_report(task_id, design_id, cust_cmd_id),
+            )
+
+    # Error out if the task mgr has no custom command and timing paths
+    if not task_mgr.report_timing_contain_timing_path(
+        task_id
+    ) and not task_mgr.report_timing_contain_custom_commands(task_id):
+        logging.error(
+            f"Invalid report timing task '{self.report_timing_task_name(task_id)}' for design '{task_mgr.report_timing_current_design(task_id, design_id)}'. At least one custom command or timing path is required to be defined"
+        )
+        num_errors += 1
+
+    tcl_writer.set_remove_time_stamp(task_mgr.report_timing_remove_time_stamp(task_id))
+
+    # Decide if we should save the session after report timing is accomplished
+    if task_mgr.report_timing_save_session(task_id):
+        tcl_writer.set_session_name(task_mgr.report_timing_session_name(task_id))
+
+    # Output to file
+    os.makedirs(os.path.dirname(tcl_fname), exist_ok=True)
+    tcl_writer.write(tcl_fname)
+
+    end_time = time.time()
+    time_diff = timedelta(seconds=(end_time - start_time))
+
+    time_str = "Write tcl took " + str(time_diff)
+    logging.info(time_str)
+
+    return num_errors
+
+
+#####################################################################
+# Generate the tcl script for a PTPX task for reporting power purpose
+#####################################################################
+def generate_ptpx_report_benchmark_timing_tcl_file(
+    tclfname,
+    rootdir,
+    task_mgr,
+    device_mgr,
+    use_custom_pdk,
+    bitstream_sdc_fname,
+    sta_task,
+    curr_design,
+    no_spef,
+):
+    # Log runtime
+    start_time = time.time()
+
+    num_errors = 0
+
+    logging.info("Writing tcl file '" + str(tcl_fname) + "'...")
+
+    tcl_writer = ptpx_tcl_writer.PtpxTclWriter()
+    tcl_writer.set_purpose_report_benchmark_timing()
+    tcl_writer.set_time_unit(task_mgr.time_unit())
+    # Fill data
+    tcl_writer.add_appvar("timing_report_unconstrained_paths", "true")
+
+    num_errors += generate_ptpx_tcl_common_part(
+        tcl_writer,
+        task_mgr,
+        device_mgr,
+        use_custom_pdk,
+        rootdir,
+        task_mgr.report_benchmark_timing_design_name(sta_task, curr_design),
+        no_spef,
+    )
+
+    # Add user-specified sdc
+    for sdc_f in task_mgr.report_benchmark_timing_sdc(sta_task):
+        tcl_writer.add_sdc(sdc_f)
+    # Add bitstream-related SDC
+    if bitstream_sdc_fname:
+        tcl_writer.add_sdc(bitstream_sdc_fname)
+    else:
+        raise Exception("Required SDC from bitstream for benchmark timing analysis is not found!")
+
+    # use a constant
+    tcl_writer.set_design_name(task_mgr.report_benchmark_timing_design_name(sta_task, curr_design))
+
+    # Set report file
+    for report_idx in task_mgr.report_benchmark_timing_reports(sta_task):
+        rpt_name = task_mgr.report_benchmark_timing_report_name(sta_task, report_idx)
+        rpt_fpath = task_mgr.report_benchmark_timing_report_path(sta_task, curr_design, report_idx)
+        rpt_cmd = task_mgr.report_benchmark_timing_report_command(sta_task, curr_design, report_idx)
+        rpt_no_ts = task_mgr.report_benchmark_timing_report_remove_time_stamp(sta_task, report_idx)
+        tcl_writer.add_report_benchmark_timing_file(rpt_name, rpt_fpath, rpt_cmd, rpt_no_ts)
+
+    # Output to file
+    os.makedirs(os.path.dirname(tcl_fname), exist_ok=True)
+    tcl_writer.write(tcl_fname)
+
+    end_time = time.time()
+    time_diff = timedelta(seconds=(end_time - start_time))
+
+    time_str = "Write tcl took " + str(time_diff)
+    logging.info(time_str)
+
+    return num_errors
+
+
+#####################################################################
+# Generate the tcl script for a PTPX task for reporting power purpose
+#####################################################################
+def generate_ptpx_report_power_tcl_file(
+    tclfname,
+    rootdir,
+    task_mgr,
+    device_mgr,
+    use_custom_pdk,
+    bitstream_sdc_fname,
+    pwr_task,
+    curr_design,
+    no_spef,
+):
+    # Log runtime
+    start_time = time.time()
+
+    num_errors = 0
+
+    logging.info("Writing tcl file '" + str(tcl_fname) + "'...")
+
+    tcl_writer = ptpx_tcl_writer.PtpxTclWriter()
+    tcl_writer.set_purpose_report_power()
+    tcl_writer.set_time_unit(task_mgr.time_unit())
+    # Fill data
+    tcl_writer.add_appvar("power_enable_analysis", "true")
+    tcl_writer.add_appvar("power_analysis_mode", task_mgr.report_power_method(pwr_task))
+    tcl_writer.add_appvar("power_report_leakage_breakdown", "true")
+
+    num_errors += generate_ptpx_tcl_common_part(
+        tcl_writer,
+        task_mgr,
+        device_mgr,
+        use_custom_pdk,
+        rootdir,
+        task_mgr.report_power_design_name(pwr_task, curr_design),
+        no_spef,
+    )
+
+    # Add user-specified sdc
+    for sdc_f in task_mgr.report_power_sdc(pwr_task):
+        tcl_writer.add_sdc(sdc_f)
+    # Add bitstream-related SDC
+    if bitstream_sdc_fname:
+        tcl_writer.add_sdc(bitstream_sdc_fname)
+
+    # Add activity
+    # - If users does not provide a strip path, use the default one
+    if task_mgr.report_power_method(pwr_task) == ptpx_task_manager.POWER_ANALYSIS_TIMEBASED:
+        activity_type = task_mgr.report_power_activity_type(pwr_task)
+        activity_file = task_mgr.report_power_activity_file(pwr_task, curr_design)
+        activity_strip_path = task_mgr.report_power_activity_strip_path(pwr_task, curr_design)
+        tcl_writer.add_activity(
+            activity_type,
+            activity_file,
+            activity_strip_path,
+        )
+
+    # use a constant
+    tcl_writer.set_design_name(task_mgr.report_power_design_name(pwr_task, curr_design))
+
+    # Set report file
+    for report_idx in task_mgr.report_power_reports(pwr_task):
+        rpt_name = task_mgr.report_power_report_name(pwr_task, report_idx)
+        rpt_fpath = task_mgr.report_power_report_path(pwr_task, curr_design, report_idx)
+        rpt_cmd = task_mgr.report_power_report_command(pwr_task, curr_design, report_idx)
+        rpt_no_ts = task_mgr.report_power_report_remove_time_stamp(pwr_task, report_idx)
+        tcl_writer.add_report_power_file(rpt_name, rpt_fpath, rpt_cmd, rpt_no_ts)
+
+    # Output to file
+    os.makedirs(os.path.dirname(tcl_fname), exist_ok=True)
+    tcl_writer.write(tcl_fname)
+
+    end_time = time.time()
+    time_diff = timedelta(seconds=(end_time - start_time))
+
+    time_str = "Write tcl took " + str(time_diff)
+    logging.info(time_str)
+
+    return num_errors
+
+
+#####################################################################
+# Generate bitstream-correlated SDC files based on the selected device
+# For Alkaid v0.5 devices,
+#  - Gate-level: apply bitstream-to-sdc conversion
+#  - Post-layout-level: apply bitstream reordering and then bitstream-to-sdc conversion
+#####################################################################
+def generate_sta_task_bitstream_sdc(task_mgr, sta_task, device_mgr, ptpx_rundir):
+    # Output file is always under the ptpx runtime directory
+    sdc_fname = os.path.join(os.getcwd(), ptpx_rundir, BITSTREAM_SDC_FNAME)
+
+    sdc_mgr = ptpx_sdc_manager.PtpxSdcManager()
+    sdc_mgr.set_input_bitstream_base_file(task_mgr.report_timing_bitstream_base_file(sta_task))
+    sdc_mgr.set_input_bitstream_value_file(task_mgr.report_timing_bitstream_value_file(sta_task))
+    sdc_mgr.set_device_name(task_mgr.device_name())
+    sdc_mgr.set_device_version(task_mgr.device_version())
+    sdc_mgr.set_output_sdc_file(sdc_fname)
+    status = sdc_mgr.run_bitstream2sdc()
+    if status:
+        exit(error_codes["ERROR"])
+
+    return sdc_fname
+
+
+#####################################################################
+# Generate bitstream-correlated SDC files based on the selected device
+# For Alkaid v0.5 devices,
+#  - Gate-level: apply bitstream-to-sdc conversion
+#  - Post-layout-level: apply bitstream reordering and then bitstream-to-sdc conversion
+#####################################################################
+def generate_benchmark_sta_task_bitstream_sdc(
+    task_mgr, sta_task, device_mgr, ptpx_rundir, curr_design
+):
+    # Output file is always under the ptpx runtime directory
+    sdc_fname = os.path.join(os.getcwd(), ptpx_rundir, BITSTREAM_SDC_FNAME)
+
+    sdc_mgr = ptpx_sdc_manager.PtpxSdcManager()
+    sdc_mgr.set_input_bitstream_base_file(
+        task_mgr.report_benchmark_timing_bitstream_base_file(sta_task, curr_design)
+    )
+    sdc_mgr.set_input_bitstream_value_file(
+        task_mgr.report_benchmark_timing_bitstream_value_file(sta_task, curr_design)
+    )
+    sdc_mgr.set_device_name(task_mgr.device_name())
+    sdc_mgr.set_device_version(task_mgr.device_version())
+    sdc_mgr.set_output_sdc_file(sdc_fname)
+    status = sdc_mgr.run_bitstream2sdc()
+    if status:
+        exit(error_codes["ERROR"])
+
+    return sdc_fname
+
+
+#####################################################################
+# Generate bitstream-correlated SDC files based on the selected device
+# For Alkaid v0.5 devices,
+#  - Gate-level: apply bitstream-to-sdc conversion
+#  - Post-layout-level: apply bitstream reordering and then bitstream-to-sdc conversion
+#####################################################################
+def generate_power_task_bitstream_sdc(task_mgr, pwr_task, device_mgr, ptpx_rundir, curr_design):
+    # Output file is always under the ptpx runtime directory
+    sdc_fname = os.path.join(os.getcwd(), ptpx_rundir, BITSTREAM_SDC_FNAME)
+
+    sdc_mgr = ptpx_sdc_manager.PtpxSdcManager()
+    sdc_mgr.set_input_bitstream_base_file(
+        task_mgr.report_power_bitstream_base_file(pwr_task, curr_design)
+    )
+    sdc_mgr.set_input_bitstream_value_file(
+        task_mgr.report_power_bitstream_value_file(pwr_task, curr_design)
+    )
+    sdc_mgr.set_device_name(task_mgr.device_name())
+    sdc_mgr.set_device_version(task_mgr.device_version())
+    sdc_mgr.set_output_sdc_file(sdc_fname)
+    status = sdc_mgr.run_bitstream2sdc()
+    if status:
+        exit(error_codes["ERROR"])
+
+    return sdc_fname
+
+
+#####################################################################
+# Main function
+#####################################################################
+if __name__ == "__main__":
+    # Execute when the module is not initialized from an import statement
+
+    # Parse the options and apply sanity checks
+    parser = argparse.ArgumentParser(description="Run a PrimeTime PX task for power analysis")
+    parser.add_argument("--config", required=True, help="The task configuration file")
+    parser.add_argument(
+        "--power_report_summary",
+        default="power_report_summary.rpt",
+        help="The summary report extracted from the original power report generated by PTPX",
+    )
+    parser.add_argument(
+        "--root_directory",
+        default=".",
+        help="The root directory to search pdk, netlists etc. which are required by the task",
+    )
+    parser.add_argument(
+        "--custom_pdk",
+        default="",
+        help="The PDK configuration for a custom PDK. Once defined, the pdk setting in your task configuration will be overwritten except the corner selection.",
+    )
+    parser.add_argument(
+        "--file_generation_only",
+        action="store_true",
+        help="Only generate input files for PTPX flow, skip running PTPX",
+    )
+    parser.add_argument(
+        "-ont",
+        "--overwrite_netlist_type",
+        default=OPTION_NETLIST_TYPE_FROM_CONFIG,
+        type=str,
+        help="Overwrite the netlist type through command-line option. This has a higher priority than the task configuration file. By default (if not defined), it follows the task configuration file. Available values are [rtl|gl|pl]",
+    )
+    parser.add_argument(
+        "--no_spef",
+        action="store_true",
+        help="Force to ignore RC parasitics from SPEF file when running PTPX. Useful to diagnose post-layout netlists",
+    )
+    parser.add_argument(
+        "--no_scaling_factor",
+        action="store_true",
+        help="Force to ignore scaling factor which may apply on timing report (yaml). Useful for post-layout netlists",
+    )
+    parser.add_argument(
+        "--parse_report_only",
+        action="store_true",
+        help="Only parse the reports and generate a report summary, skip file generation and running PTPX",
+    )
+    parser.add_argument(
+        "--ptpx_rundir", default="_snps_ptpx", help="The runtime directory to execute PTPX task"
+    )
+
+    parser.add_argument(
+        "-j",
+        "--jobs",
+        type=int,
+        default="2",
+        help="The maximum number of jobs to be run in parallel",
+    )
+
+    # Log runtime
+    start_time = time.time()
+
+    args = parser.parse_args()
+
+    num_errors = 0
+
+    # Read task configuration
+    task_mgr = ptpx_task_manager.PtpxTaskManager()
+    task_mgr.load(args.config)
+    # TODO: Perform overload
+    if args.overwrite_netlist_type != OPTION_NETLIST_TYPE_FROM_CONFIG:
+        if not task_mgr.valid_netlist_type(args.overwrite_netlist_type, True):
+            exit(error_codes["ERROR"])
+        task_mgr.set_netlist_type(args.overwrite_netlist_type, True)
+
+    # Sanity checks
+    for sta_task in task_mgr.report_timing_tasks():
+        if len(
+            task_mgr.report_timing_designs(sta_task)
+        ) > 1 and not task_mgr.report_timing_require_separate_report_file(sta_task):
+            raise Exception(
+                f"When more than 1 design is defined in task '{self.report_timing_task_name(sta_task)}', the keyword [current_design] should be used to separate the report date to individual files"
+            )
+
+    # Read device data based on the selection in task configuration
+    device_mgr = ptpx_device_manager.PtpxDeviceManager()
+    use_custom_pdk = False
+    if args.custom_pdk:
+        use_custom_pdk = True
+        logging.info("Use the custom PDK settings provided by users")
+        device_mgr.load(args.custom_pdk)
+    else:
+        logging.info("Use the built-in PDK settings")
+        device_data_file = task_mgr.device_data_filename(args.root_directory)
+        device_mgr.load(device_data_file)
+
+    job_mgr = ptpx_job_manager.PtpxJobManager()
+    job_mgr.set_runtime_dir_prefix(args.ptpx_rundir)
+    rpt_dir = []
+    # For each task: area analysis, power analysis or timing analysis task
+    # Create a separated runtime directory and run
+    for area_task in task_mgr.report_area_tasks():
+        job_name = "area_" + task_mgr.report_area_task_name(area_task)
+        job_mgr.create_job(job_name)
+        ptpx_job_rundir = job_mgr.ptpx_rundir(job_name)
+        # Generate tcl script to run PTPX
+        tcl_fname = generate_ptpx_tcl_filename(ptpx_job_rundir)
+        num_errors += generate_ptpx_report_area_tcl_file(
+            tcl_fname,
+            args.root_directory,
+            task_mgr,
+            device_mgr,
+            use_custom_pdk,
+            area_task,
+            args.no_spef,
+        )
+        job_mgr.set_tcl_script(job_name, tcl_fname)
+        rpt_dir.append(task_mgr.report_area_report_file(area_task))
+
+    for sta_task in task_mgr.report_timing_tasks():
+        for sta_design in task_mgr.report_timing_designs(sta_task):
+            job_name = (
+                "timing_"
+                + task_mgr.report_timing_task_name(sta_task)
+                + "_"
+                + task_mgr.report_timing_current_design(sta_task, sta_design)
+            )
+            job_mgr.create_job(job_name)
+            ptpx_job_rundir = job_mgr.ptpx_rundir(job_name)
+            # Generate SDC based on bitstream files
+            bitstream_sdc_fname = ""
+            if task_mgr.report_timing_require_bitstream(sta_task):
+                bitstream_sdc_fname = generate_sta_task_bitstream_sdc(
+                    task_mgr, sta_task, device_mgr, ptpx_job_rundir
+                )
+
+            # Generate tcl script to run PTPX
+            tcl_fname = generate_ptpx_tcl_filename(ptpx_job_rundir)
+            num_errors += generate_ptpx_report_timing_tcl_file(
+                tcl_fname,
+                args.root_directory,
+                task_mgr,
+                device_mgr,
+                use_custom_pdk,
+                bitstream_sdc_fname,
+                sta_task,
+                sta_design,
+                args.no_spef,
+            )
+            job_mgr.set_tcl_script(job_name, tcl_fname)
+            if task_mgr.report_timing_contain_timing_path(sta_task):
+                rpt_dir.append(task_mgr.report_timing_report_file(sta_task, sta_design))
+
+    for pwr_task in task_mgr.report_power_tasks():
+        for pwr_design in task_mgr.report_power_designs(pwr_task):
+            job_name = (
+                "power_"
+                + task_mgr.report_power_task_name(pwr_task)
+                + "_"
+                + task_mgr.report_power_design_name(pwr_task, pwr_design)
+            )
+            job_mgr.create_job(job_name)
+            ptpx_job_rundir = job_mgr.ptpx_rundir(job_name)
+
+            # Generate SDC based on bitstream files
+            bitstream_sdc_fname = ""
+            if task_mgr.report_power_require_bitstream(pwr_task):
+                bitstream_sdc_fname = generate_power_task_bitstream_sdc(
+                    task_mgr, pwr_task, device_mgr, ptpx_job_rundir, pwr_design
+                )
+            # Generate tcl script to run PTPX
+            tcl_fname = generate_ptpx_tcl_filename(ptpx_job_rundir)
+
+            num_errors += generate_ptpx_report_power_tcl_file(
+                tcl_fname,
+                args.root_directory,
+                task_mgr,
+                device_mgr,
+                use_custom_pdk,
+                bitstream_sdc_fname,
+                pwr_task,
+                pwr_design,
+                args.no_spef,
+            )
+            job_mgr.set_tcl_script(job_name, tcl_fname)
+            for rpt_idx in task_mgr.report_power_reports(pwr_task):
+                rpt_dir.append(task_mgr.report_power_report_path(pwr_task, pwr_design, rpt_idx))
+
+    for sta_task in task_mgr.report_benchmark_timing_tasks():
+        for sta_design in task_mgr.report_benchmark_timing_designs(sta_task):
+            job_name = (
+                "timing_"
+                + task_mgr.report_benchmark_timing_task_name(sta_task)
+                + "_"
+                + task_mgr.report_benchmark_timing_design_name(sta_task, sta_design)
+            )
+            job_mgr.create_job(job_name)
+            ptpx_job_rundir = job_mgr.ptpx_rundir(job_name)
+            # Generate SDC based on bitstream files
+            bitstream_sdc_fname = ""
+            if task_mgr.report_benchmark_timing_require_bitstream(sta_task):
+                bitstream_sdc_fname = generate_benchmark_sta_task_bitstream_sdc(
+                    task_mgr, sta_task, device_mgr, ptpx_job_rundir, sta_design
+                )
+            else:
+                raise Exception(
+                    f"Benchmark timing task '{sta_task}' missing the required bitstream!"
+                )
+
+            # Generate tcl script to run PTPX
+            tcl_fname = generate_ptpx_tcl_filename(ptpx_job_rundir)
+            num_errors += generate_ptpx_report_benchmark_timing_tcl_file(
+                tcl_fname,
+                args.root_directory,
+                task_mgr,
+                device_mgr,
+                use_custom_pdk,
+                bitstream_sdc_fname,
+                sta_task,
+                sta_design,
+                args.no_spef,
+            )
+            job_mgr.set_tcl_script(job_name, tcl_fname)
+            for rpt_idx in task_mgr.report_benchmark_timing_reports(sta_task):
+                rpt_dir.append(
+                    task_mgr.report_benchmark_timing_report_path(sta_task, sta_design, rpt_idx)
+                )
+
+    # Run PTPX and check errors
+    if args.file_generation_only or args.parse_report_only:
+        logging.info("User selects to skip running PTPX.")
+    else:
+        # Create report directories so that primetime do not stop on the error
+        for rdir in rpt_dir:
+            os.makedirs(os.path.dirname(rdir), exist_ok=True)
+        job_mgr.run_ptpx_all(args.jobs, True)
+        num_errors += job_mgr.num_errors()
+        if num_errors:
+            logging.info(f"PTPX job finished with {num_errors} errors")
+        else:
+            logging.info(f"PTPX job finished successfully")
+
+    if args.parse_report_only:
+        rpt_mgr = ptpx_report_manager.PtpxReportManager()
+        rpt_mgr.set_time_unit(task_mgr.time_unit2float())
+        # Read PTPX reports and generate final report
+        logging.info(f"Generating PTPX report summary...")
+        for task_id in task_mgr.timing_summary_tasks():
+            rpt_task_id = rpt_mgr.create_timing_report_task(
+                task_mgr.timing_summary_task_name(task_id)
+            )
+            for ttask_id in task_mgr.timing_summary_report_timing_tasks(task_id):
+                rpt_timing_task_name = task_mgr.timing_summary_report_timing_task_name(
+                    task_id, ttask_id
+                )
+                rpt_timing_task_id = task_mgr.find_report_timing_task_by_name(rpt_timing_task_name)
+                for rpt_timing_dsgn_id in task_mgr.report_timing_designs(rpt_timing_task_id):
+                    rpt_timing_dsgn_name = task_mgr.report_timing_current_design(
+                        rpt_timing_task_id, rpt_timing_dsgn_id
+                    )
+                    if task_mgr.report_timing_contain_timing_path(task_id):
+                        timing_rpt_file = task_mgr.report_timing_report_file(
+                            rpt_timing_task_id, rpt_timing_dsgn_id
+                        )
+                        if timing_rpt_file:
+                            rpt_mgr.add_timing_report_file_to_task(
+                                rpt_task_id, rpt_timing_dsgn_name, timing_rpt_file
+                            )
+                            # Add parsing options
+                            rpt_mgr.set_timing_report_allow_unconstrained_path(
+                                rpt_task_id,
+                                task_mgr.timing_summary_allow_unconstrained_path(task_id),
+                            )
+                        else:
+                            raise Exception(
+                                f"Invalid task name '{rpt_timing_task_name}' for report timing! Please double check if it does exist in your configuration file!"
+                            )
+            for bm_ttask_id in task_mgr.timing_summary_report_benchmark_timing_tasks(task_id):
+                bm_rpt_timing_task_name = task_mgr.timing_summary_report_benchmark_timing_task_name(
+                    task_id, bm_ttask_id
+                )
+                bm_timing_rpt_file = task_mgr.find_report_benchmark_timing_report_file(
+                    bm_rpt_timing_task_name
+                )
+                bm_timing_task_id = task_mgr.find_report_benchmark_timing_task_index(
+                    bm_rpt_timing_task_name
+                )
+                bm_timing_dsgn_name = task_mgr.report_benchmark_timing_design_name(
+                    bm_timing_task_id, 0
+                )
+                for curr_rpt_fpath in bm_timing_rpt_file:
+                    if curr_rpt_fpath:
+                        rpt_mgr.add_timing_report_file_to_task(
+                            rpt_task_id, bm_timing_dsgn_name, curr_rpt_fpath
+                        )
+                        # Add parsing options
+                        rpt_mgr.set_timing_report_allow_unconstrained_path(
+                            rpt_task_id, task_mgr.timing_summary_allow_unconstrained_path(task_id)
+                        )
+                    else:
+                        raise Exception(
+                            f"Invalid task name '{bm_rpt_timing_task_name}' for report timing! Please double check if it does exist in your configuration file!"
+                        )
+            rpt_mgr.parse_timing_reports_by_task(task_id)
+            if task_mgr.timing_summary_table(task_id):
+                rpt_mgr.write_timing_table(task_id, task_mgr.timing_summary_table(task_id))
+            if task_mgr.timing_summary_yaml(task_id):
+                scfac = task_mgr.timing_summary_yaml_scale_factor(task_id)
+                if args.no_scaling_factor:
+                    logging.info(
+                        "User choose to ignore scaling factor from task configuration file"
+                    )
+                    scfac = 1.0
+                rpt_mgr.write_timing_variable_to_yaml(
+                    task_id,
+                    task_mgr.timing_summary_yaml(task_id),
+                    task_mgr.timing_summary_append_yaml(task_id),
+                    task_mgr.timing_summary_yaml_variables(task_id),
+                    task_mgr.timing_summary_yaml_timing_data(task_id),
+                    task_mgr.timing_summary_yaml_data_type(task_id),
+                    scfac,
+                )
+            if task_mgr.timing_summary_csv(task_id):
+                rpt_mgr.write_timing_variable_to_csv(
+                    task_id,
+                    task_mgr.timing_summary_csv(task_id),
+                    task_mgr.timing_summary_append_csv(task_id),
+                    task_mgr.timing_summary_csv_variables(task_id),
+                    task_mgr.timing_summary_csv_timing_data(task_id),
+                )
+            if task_mgr.timing_summary_histogram(task_id):
+                rpt_mgr.write_timing_histogram(
+                    task_id,
+                    task_mgr.timing_summary_histogram(task_id),
+                    task_mgr.timing_summary_task_name(task_id),
+                )
+            if task_mgr.timing_summary_bar(task_id):
+                rpt_mgr.write_timing_bar(
+                    task_id,
+                    task_mgr.timing_summary_bar(task_id),
+                    task_mgr.timing_summary_task_name(task_id),
+                )
+        # write power summary report
+        for task_id in task_mgr.power_summary_tasks():
+
+            rpt_task_id = rpt_mgr.create_power_report_task(
+                task_mgr.power_summary_task_name(task_id)
+            )
+            for ttask_id in task_mgr.power_summary_report_power_tasks(task_id):
+                rpt_power_task_name = task_mgr.power_summary_report_power_task_name(
+                    task_id, ttask_id
+                )
+                power_rpt_file = task_mgr.find_report_power_report_file(
+                    rpt_power_task_name, task_id
+                )
+                if not power_rpt_file:
+                    raise Exception(
+                        f"Invalid task name '{rpt_power_task_name}' for report power! Please double check if it does exist in your configuration file!"
+                    )
+
+                for pwr_rpt_file in power_rpt_file:
+                    if pwr_rpt_file:
+                        ppp = rpt_mgr.add_power_report_file_to_task(rpt_task_id, pwr_rpt_file)
+                    else:
+                        raise Exception(
+                            f"Invalid task name '{rpt_power_task_name}' for report power! Please double check if it does exist in your configuration file!"
+                        )
+                histogram_type = task_mgr.get_power_histogram_type(ttask_id)
+                histogram_type_hierachy_level = task_mgr.get_power_histogram_type_hierachy_level(
+                    ttask_id
+                )
+                distribution_type_hierachy_level = (
+                    task_mgr.get_power_distribution_type_hierachy_level(ttask_id)
+                )
+                distribution_type = task_mgr.get_power_distribution_type(ttask_id)
+                csv_type_hierachy_level = task_mgr.get_power_csv_type_hierachy_level(ttask_id)
+                csv_type = task_mgr.get_power_csv_type(ttask_id)
+
+            rpt_mgr.parse_power_reports_by_task(task_id)
+            if task_mgr.power_summary_histogram(task_id):
+                rpt_mgr.write_power_histogram(
+                    task_id,
+                    task_mgr.power_summary_histogram(task_id),
+                    task_mgr.power_summary_task_name(task_id),
+                    histogram_type,
+                    histogram_type_hierachy_level,
+                )
+
+            if task_mgr.power_summary_csv(task_id):
+                rpt_mgr.write_power_variable_to_csv(
+                    task_id, task_mgr.power_summary_csv(task_id), csv_type, csv_type_hierachy_level
+                )
+            if task_mgr.power_summary_distribution(task_id):
+                rpt_mgr.write_power_distribution(
+                    task_id,
+                    task_mgr.power_summary_distribution(task_id),
+                    distribution_type,
+                    distribution_type_hierachy_level,
+                )
+        logging.info(f"Done")
+
+    end_time = time.time()
+    time_diff = timedelta(seconds=(end_time - start_time))
+
+    time_str = "Running PTPX power analysis flow took " + str(time_diff)
+    logging.info(time_str)
+
+    if num_errors == 0:
+        exit(error_codes["SUCCESS"])
+    else:
+        exit(error_codes["ERROR"])

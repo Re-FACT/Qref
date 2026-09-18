@@ -1,0 +1,620 @@
+import os
+
+# Constants
+CMD_SEARCH_PATH = "search_path"
+CMD_LINK_PATH = "link_path"
+REPORT_TYPE_AREA = "area"
+REPORT_TYPE_TIMING = "timing"
+REPORT_TYPE_BENCHMARK_TIMING = "benchmark_timing"
+REPORT_TYPE_POWER = "power"
+FROM_PIN_GROUP = "${from_pin_group}"
+TO_PIN_GROUP = "${to_pin_group}"
+THROUGH_PIN_GROUP_VAR = "through_pin_group"
+DETAILED_REPORT_VAR = " -net -input_pins -significant_digits 6 -nosplit -capacitance -transition_time -include_hierarchical_pins"
+PATH_SPEC_RISE = "rise"
+PATH_SPEC_FALL = "fall"
+PATH_SPEC_DEFAULT = "both"
+PATH_SPEC_MAP = {PATH_SPEC_RISE: "rise_", PATH_SPEC_FALL: "fall_", PATH_SPEC_DEFAULT: ""}
+
+
+# Class of A general purpose PTPX Tcl writer
+class PtpxTclWriter:
+    def __init__(self):
+        # constants
+        self.__CURRENT_PATH_KEYWORD_ = "[current_path]"
+        # Internal data
+        self.__design_name_ = ""
+        self.__time_unit_ = ""
+        self.__appvars_ = {}
+        self.__localvars_ = {}
+        self.__dbs_ = []
+        self.__netlists_ = []
+        self.__spefs_ = []
+        self.__spef_modules_ = []
+        self.__ocvs_ = []
+        self.__sdcs_ = []
+        self.__activities_ = {}
+        self.__report_type_ = REPORT_TYPE_POWER
+        self.__report_area_options_ = {}
+        self.__report_benchmark_timing_files_ = {}
+        self.__report_power_files_ = {}
+        self.__report_custom_commands_ = []
+        self.__report_timing_options_ = {}
+        self.__report_timing_show_details_ = True
+        self.__remove_time_stamp_ = True
+        self.__session_name_ = ""
+
+    def set_time_unit(self, val):
+        self.__time_unit_ = val
+
+    def set_design_name(self, val):
+        self.__design_name_ = val
+
+    def add_appvar(self, var, val):
+        self.__appvars_[var] = val
+
+    def add_localvar(self, var, val):
+        self.__localvars_[var] = val
+
+    def add_db(self, val):
+        self.__dbs_.append(val)
+
+    def add_netlist(self, val):
+        self.__netlists_.append(val)
+
+    def add_rc_parasitics(self, val, module=None):
+        self.__spefs_.append(val)
+        self.__spef_modules_.append(module)
+
+    def add_sdc(self, val):
+        self.__sdcs_.append(val)
+
+    def set_purpose_report_area(self):
+        self.__report_type_ = REPORT_TYPE_AREA
+
+    def set_purpose_report_timing(self):
+        self.__report_type_ = REPORT_TYPE_TIMING
+
+    def set_purpose_report_benchmark_timing(self):
+        self.__report_type_ = REPORT_TYPE_BENCHMARK_TIMING
+
+    def set_remove_time_stamp(self, val):
+        self.__remove_time_stamp_ = val
+
+    def set_purpose_report_power(self):
+        self.__report_type_ = REPORT_TYPE_POWER
+
+    def set_report_area_file(self, val):
+        self.__report_area_options_["file"] = val
+
+    def add_report_power_file(self, rpt_name, rpt_fpath, rpt_cmd, rpt_no_ts):
+        self.__report_power_files_[rpt_name] = [rpt_fpath, rpt_cmd, rpt_no_ts]
+
+    def add_report_benchmark_timing_file(self, rpt_name, rpt_fpath, rpt_cmd, rpt_no_ts):
+        self.__report_benchmark_timing_files_[rpt_name] = [rpt_fpath, rpt_cmd, rpt_no_ts]
+
+    def set_report_timing_file(self, val):
+        self.__report_timing_options_["file"] = val
+
+    def set_report_timing_from_pin(self, val):
+        self.__report_timing_options_["from_pin"] = val
+
+    def set_report_timing_to_pin(self, val):
+        self.__report_timing_options_["to_pin"] = val
+
+    def set_report_timing_from_edge(self, val):
+        self.__report_timing_options_["from_edge"] = val
+
+    def set_report_timing_to_edge(self, val):
+        self.__report_timing_options_["to_edge"] = val
+
+    def set_report_timing_through_pin(self, val):
+        self.__report_timing_options_["through_pin"] = val
+
+    def set_report_timing_max_delay(self, val):
+        self.__report_timing_options_["max_delay"] = val
+
+    def set_report_timing_min_delay(self, val):
+        self.__report_timing_options_["min_delay"] = val
+
+    def set_report_timing_delay_type(self, val):
+        self.__report_timing_options_["delay_type"] = val
+
+    def set_report_timing_clock_group(self, val):
+        self.__report_timing_options_["clock_group"] = val
+
+    def set_report_timing_nworst(self, val):
+        self.__report_timing_options_["nworst"] = val
+
+    def set_report_timing_max_paths(self, val):
+        self.__report_timing_options_["max_paths"] = val
+
+    def set_report_timing_show_details(self, val):
+        self.__report_timing_show_details_ = val
+
+    def set_session_name(self, val):
+        if val:
+            self.__session_name_ = val
+
+    def add_activity(self, ftype, fname, strip_path):
+        self.__activities_["ftype"] = ftype
+        self.__activities_["fname"] = fname
+        self.__activities_["strip_path"] = strip_path
+
+    def add_report_custom_command(self, cmd, rpt):
+        cmd_info = {}
+        cmd_info["command"] = cmd
+        cmd_info["report"] = rpt
+        self.__report_custom_commands_.append(cmd_info)
+
+    # Create a line of comments
+    def __write_comment_line(self, fp, line_str):
+        fp.write("# " + line_str + "\n")
+
+    # Create a line of appvar
+    def __write_setvar_line(self, fp, var, val):
+        fp.write("set " + var + " " + val + "\n")
+
+    # Create a line of appvar
+    def __write_read_db_line(self, fp, val):
+        fp.write("read_db " + val + "\n")
+
+    # Create a line of appvar
+    def __write_read_verilog_line(self, fp, val):
+        fp.write("read_verilog " + val + "\n")
+
+    # Create a line of appvar
+    def __write_read_spef_line(self, fp, module, val, verbose=False):
+        cmd_line = "read_parasitics"
+        cmd_line += " -keep_capacitive_coupling"
+        if module:
+            cmd_line += ' -path [get_cells "*/*" -filter "ref_name == ' + module + '"]'
+        if verbose:
+            cmd_line += " --verbose"
+        fp.write(cmd_line + " " + val + "\n")
+
+    # Create a line of appvar
+    def __write_link_design_line(self, fp, val):
+        fp.write("link_design " + val + "\n")
+
+    # Create a line of appvar
+    def __write_read_sdc_line(self, fp, val):
+        fp.write("read_sdc " + val + "\n")
+
+    # Create a line of appvar
+    def __write_source_tcl_line(self, fp, val):
+        fp.write("source " + val + "\n")
+
+    # Create a line of appvar
+    def __write_read_activity_line(self, fp, ftype, fname, strip_path):
+        if ftype == "saif":
+            fp.write(f"read_saif {fname} -strip_path {strip_path}\n")
+        elif ftype == "fsdb":
+            fp.write(f"read_fsdb {fname} -strip_path {strip_path}\n")
+        else:
+            raise Exception(f"Invalid type of activity file '{ftype}'. Expect [ saif | fsdb ]!")
+
+    # Create a line of report_area
+    def __write_report_area_line(self, fp, rptf, remove_time_stamp):
+        fp.write("file mkdir " + os.path.dirname(rptf) + "\n")
+        fp.write('redirect -file "' + rptf + '" {\n')
+        fp.write("\t" + "report_reference -nosplit" + "\n")
+        fp.write("}\n")
+        # Remove time stamp by default
+        if remove_time_stamp:
+            fp.write(f"exec /bin/sh -c \"sed -i 's/.*Date.*/--removed--/g' {rptf}\"\n")
+
+    # Create a line of report_power
+    def __write_report_power_line(self, fp, fpath, cmds, no_ts):
+        self.__write_comment_line(fp, "Create directories if not exist")
+        fp.write(f"file mkdir {os.path.dirname(fpath)}\n")
+        # If the keyword [current_path] appear in any command, we should not use redirect.
+        file_in_cmd = False
+        for cmd in cmds:
+            if self.__CURRENT_PATH_KEYWORD_ in cmd:
+                file_in_cmd = True
+                break
+        if not file_in_cmd:
+            fp.write(f"redirect -file {fpath} " + "{\n")
+        for cmd in cmds:
+            curr_cmd = cmd
+            if file_in_cmd:
+                curr_cmd = curr_cmd.replace(self.__CURRENT_PATH_KEYWORD_, fpath)
+            fp.write("\t" + curr_cmd + "\n")
+        if not file_in_cmd:
+            fp.write("}\n")
+        if no_ts:
+            fp.write(f"exec /bin/sh -c \"sed -i 's/.*Date.*/--removed--/g' {fpath}\"\n")
+
+    # Create a line of report_power
+    def __write_report_benchmark_timing_line(self, fp, fpath, cmds, no_ts):
+        self.__write_comment_line(fp, "Create directories if not exist")
+        fp.write(f"file mkdir {os.path.dirname(fpath)}\n")
+        # If the keyword [current_path] appear in any command, we should not use redirect.
+        file_in_cmd = False
+        for cmd in cmds:
+            if self.__CURRENT_PATH_KEYWORD_ in cmd:
+                file_in_cmd = True
+                break
+        if not file_in_cmd:
+            fp.write(f"redirect -file {fpath} " + "{\n")
+        for cmd in cmds:
+            curr_cmd = cmd
+            if file_in_cmd:
+                curr_cmd = curr_cmd.replace(self.__CURRENT_PATH_KEYWORD_, fpath)
+            fp.write("\t" + curr_cmd + "\n")
+        if not file_in_cmd:
+            fp.write("}\n")
+        if no_ts:
+            fp.write(f"exec /bin/sh -c \"sed -i 's/.*Date.*/--removed--/g' {fpath}\"\n")
+
+    def __write_report_custom_command_line(self, fp, cmd):
+        self.__write_comment_line(fp, "Create directories if not exist")
+        fpath = cmd["report"]
+        fp.write(f"file mkdir {os.path.dirname(fpath)}\n")
+        # If the keyword [current_path] appear in any command, we should not use redirect.
+        file_in_cmd = False
+        curr_cmd = cmd["command"]
+        if self.__CURRENT_PATH_KEYWORD_ in curr_cmd:
+            file_in_cmd = True
+        if not file_in_cmd:
+            fp.write(f"redirect -file {fpath} " + "{\n")
+        if file_in_cmd:
+            curr_cmd = curr_cmd.replace(self.__CURRENT_PATH_KEYWORD_, fpath)
+        fp.write("\t" + curr_cmd + "\n")
+        if not file_in_cmd:
+            fp.write("}\n")
+
+    # Extract the variable name from a string. For example, variable ${a} -> a
+    def __extract_tcl_var_name(self, var):
+        ret = var
+        ret = ret.lstrip("${")
+        ret = ret.rstrip("}")
+        return ret
+
+    # Identify if a pin name contains ranged indices: for example, a[0:1]
+    def __tcl_pin_contain_ranged_index(self, pin_name):
+        if pin_name.endswith("]"):
+            last_bracket_begin = pin_name.rfind("[")
+            if last_bracket_begin == -1:
+                raise Exception(
+                    f"Invalid pin name '{pin_name}' which does not contain pair of brackets, i.e., '[]'!\n"
+                )
+            range_str = pin_name[last_bracket_begin + 1 : -1]
+            return len(range_str.split(":")) == 2
+
+        return False
+
+    # Return the range of pin indices. For example, a[0:1] -> range(1)
+    # When use this function, please run __tcl_pin_contain_ranged_index() first to ensure this is a valid pin name!
+    # Otherwise, unexpected error/exceptions may occur!
+    def __tcl_pin_range(self, pin_name):
+        last_bracket_begin = pin_name.rfind("[")
+        range_str = pin_name[last_bracket_begin + 1 : -1]
+        pin_lsb = int(range_str.split(":")[0])
+        pin_msb = int(range_str.split(":")[1])
+        if pin_lsb > pin_msb:
+            pin_lsb, pin_msb = pin_msb, pin_lsb
+        return range(pin_lsb, pin_msb + 1)
+
+    # Return the name (exclude the range) of a pin,  For example, a[0:1] -> a
+    # When use this function, please run __tcl_pin_contain_ranged_index() first to ensure this is a valid pin name!
+    # Otherwise, unexpected error/exceptions may occur!
+    def __tcl_pin_name(self, pin_name):
+        last_bracket_begin = pin_name.rfind("[")
+        return pin_name[0:last_bracket_begin]
+
+    # Generate the variable name of a through-pin group. For example, a, 1 -> a1
+    def __through_pin_group_var_name(self, var_name, group_idx):
+        return var_name + str(group_idx)
+
+    # Generate the variable with a given variable. For example, a -> ${a}
+    def __tcl_var(self, var_name):
+        return "${" + var_name + "}"
+
+    # Create a line of appvar
+    def __write_report_timing_line(
+        self,
+        fp,
+        rptf,
+        from_pin,
+        to_pin,
+        thru_pin,
+        from_edge,
+        to_edge,
+        max_delay,
+        min_delay,
+        delay_type,
+        clock_group,
+        nworst,
+        max_paths,
+        show_detailed_report,
+        remove_time_stamp,
+    ):
+        # Define from-pin groups
+        from_pin_group_var = self.__extract_tcl_var_name(FROM_PIN_GROUP)
+        fp.write(f"set {from_pin_group_var} []\n")
+        for curr_pin in from_pin:
+            if (
+                curr_pin.startswith("[get_pins")
+                or curr_pin.startswith("[get_ports")
+                or curr_pin.startswith("[get_clocks")
+            ):
+                fp.write(
+                    f"set {from_pin_group_var} [add_to_collection {FROM_PIN_GROUP} {curr_pin}]\n"
+                )
+            elif self.__tcl_pin_contain_ranged_index(curr_pin):
+                # Walk through the pin range if defined
+                pin_name = self.__tcl_pin_name(curr_pin)
+                for ipin in self.__tcl_pin_range(curr_pin):
+                    fp.write(
+                        f"set {from_pin_group_var} [add_to_collection {FROM_PIN_GROUP} [get_pins {pin_name}[{ipin}]]]\n"
+                    )
+            else:
+                fp.write(
+                    f"set {from_pin_group_var} [add_to_collection {FROM_PIN_GROUP} [get_pins {curr_pin}]]\n"
+                )
+        # Define to-pin groups
+        to_pin_group_var = self.__extract_tcl_var_name(TO_PIN_GROUP)
+        fp.write(f"set {to_pin_group_var} []\n")
+        for curr_pin in to_pin:
+            if (
+                curr_pin.startswith("[get_pins")
+                or curr_pin.startswith("[get_ports")
+                or curr_pin.startswith("[get_clocks")
+            ):
+                fp.write(f"set {to_pin_group_var} [add_to_collection {TO_PIN_GROUP} {curr_pin}]\n")
+            elif self.__tcl_pin_contain_ranged_index(curr_pin):
+                # Walk through the pin range if defined
+                pin_name = self.__tcl_pin_name(curr_pin)
+                for ipin in self.__tcl_pin_range(curr_pin):
+                    fp.write(
+                        f"set {to_pin_group_var} [add_to_collection {TO_PIN_GROUP} [get_pins {pin_name}[{ipin}]]]\n"
+                    )
+            else:
+                fp.write(
+                    f"set {to_pin_group_var} [add_to_collection {TO_PIN_GROUP} [get_pins {curr_pin}]]\n"
+                )
+        # Define through-pin groups: different than from-pin and to-pin groups, through-pin may have more than 1 groups, each of which defines the sequence of through points on a timing path
+        thru_pin_groups = []
+        for curr_pin in thru_pin:
+            group_idx = thru_pin.index(curr_pin)
+            thru_pin_group_var = self.__through_pin_group_var_name(THROUGH_PIN_GROUP_VAR, group_idx)
+            thru_pin_group = self.__tcl_var(thru_pin_group_var)
+            fp.write(f"set {thru_pin_group_var} []\n")
+            if (
+                curr_pin.startswith("[get_pins")
+                or curr_pin.startswith("[get_ports")
+                or curr_pin.startswith("[get_clocks")
+            ):
+                fp.write(
+                    f"set {thru_pin_group_var} [add_to_collection {thru_pin_group} {curr_pin}]\n"
+                )
+            elif self.__tcl_pin_contain_ranged_index(curr_pin):
+                # Walk through the pin range if defined
+                pin_name = self.__tcl_pin_name(curr_pin)
+                for ipin in self.__tcl_pin_range(curr_pin):
+                    fp.write(
+                        f"set {thru_pin_group_var} [add_to_collection {thru_pin_group} [get_pins {pin_name}[{ipin}]]]\n"
+                    )
+            else:
+                fp.write(
+                    f"set {thru_pin_group_var} [add_to_collection {thru_pin_group} [get_pins {curr_pin}]]\n"
+                )
+            # Add the group to the list
+            thru_pin_groups.append(thru_pin_group)
+        if max_delay >= 0:
+            fp.write(f"set_max_delay {max_delay} -from {FROM_PIN_GROUP} -to {TO_PIN_GROUP}\n")
+        if min_delay >= 0:
+            fp.write(f"set_min_delay {min_delay} -from {FROM_PIN_GROUP} -to {TO_PIN_GROUP}\n")
+        fp.write("update_timing\n")
+        fp.write("file mkdir " + os.path.dirname(rptf) + "\n")
+        fp.write('redirect -file "' + rptf + '" {\n')
+        report_timing_cmd = "report_timing"
+        if from_edge not in PATH_SPEC_MAP.keys():
+            raise Exception(
+                f"Invalid from_edge '{from_edge}' defined! Expect one of {PATH_SPEC_MAP.keys()}"
+            )
+        if from_edge not in PATH_SPEC_MAP.keys():
+            raise Exception(
+                f"Invalid to_edge '{to_edge}' defined! Expect one of {PATH_SPEC_MAP.keys()}"
+            )
+        if from_pin:
+            report_timing_cmd += f" -{PATH_SPEC_MAP[from_edge]}from " + FROM_PIN_GROUP
+        if to_pin:
+            report_timing_cmd += f" -{PATH_SPEC_MAP[to_edge]}to " + TO_PIN_GROUP
+        # Path specification
+        report_timing_cmd += " -path_type full_clock_expanded"
+        if delay_type:
+            if delay_type == "comb_max":
+                report_timing_cmd += " -delay_type max"
+            if delay_type == "comb_min":
+                report_timing_cmd += " -delay_type min"
+            if delay_type == "setup":
+                report_timing_cmd += " -delay_type max"
+            if delay_type == "hold":
+                report_timing_cmd += " -delay_type min"
+            if delay_type == "clk2q":
+                report_timing_cmd += " -delay_type max"
+        for thru_pin_group in thru_pin_groups:
+            report_timing_cmd += f" -through {thru_pin_group}"
+        if delay_type == "setup" or delay_type == "hold" or delay_type == "clk2q":
+            if clock_group:
+                report_timing_cmd += " -group " + clock_group
+            else:
+                raise Exception(
+                    "Clock group must be specified when setup/hold time analysis is requested!"
+                )
+        report_timing_cmd += f" -nworst {nworst}"
+        report_timing_cmd += f" -max_paths {max_paths}"
+        if delay_type == "clk2q":
+            report_timing_cmd += " -start_end_type reg_to_out"
+        # Append options to show full details of the timing path
+        if show_detailed_report:
+            report_timing_cmd += DETAILED_REPORT_VAR
+        fp.write("\t" + report_timing_cmd + "\n")
+        fp.write("}\n")
+        # Remove time stamp by default
+        if remove_time_stamp:
+            fp.write(f"exec /bin/sh -c \"sed -i 's/.*Date.*/--removed--/g' {rptf}\"\n")
+
+    # Create a line of appvar
+    def __write_search_path_line(self, fp):
+        search_path_val = "*"
+        for db in self.__dbs_:
+            search_path_val += " " + os.path.dirname(db)
+        self.__write_setvar_line(fp, CMD_SEARCH_PATH, '"' + search_path_val + '"')
+
+    # Create a line of appvar
+    def __write_link_path_line(self, fp):
+        link_path_val = "*"
+        for db in self.__dbs_:
+            link_path_val += " " + os.path.basename(db)
+        self.__write_setvar_line(fp, CMD_LINK_PATH, '"' + link_path_val + '"')
+
+    def __write_switch_design_line(self, fp, val):
+        fp.write(f"current_design {val}\n")
+
+    def __write_update_power_line(self, fp):
+        fp.write(f"update_power\n")
+
+    def __write_update_timing_line(self, fp):
+        fp.write(f"update_timing\n")
+
+    # Create a line of save_session
+    def __write_save_session(self, fp, val):
+        fp.write(f"save_session {val}\n")
+
+    # Create a line of appvar
+    def __write_exit_line(self, fp):
+        fp.write("exit\n")
+
+    def __write_units_line(self, fp):
+        fp.write(f"set_units -time {self.__time_unit_}\n")
+
+    # Write content to a file
+    def write(self, fname):
+        with open(fname, "w") as o_tcl_f:
+            # Write appvar
+            self.__write_comment_line(o_tcl_f, "Application Variables")
+            for var in self.__appvars_.keys():
+                self.__write_setvar_line(o_tcl_f, var, self.__appvars_[var])
+
+            # Write global paths
+            self.__write_comment_line(o_tcl_f, "Global paths")
+            self.__write_search_path_line(o_tcl_f)
+            self.__write_link_path_line(o_tcl_f)
+
+            # Write local var
+            self.__write_comment_line(o_tcl_f, "Local Variables")
+            for var in self.__localvars_.keys():
+                self.__write_setvar_line(o_tcl_f, var, self.__localvars_[var])
+            # Read db
+            self.__write_comment_line(o_tcl_f, "Read technology files")
+            for var in self.__dbs_:
+                self.__write_read_db_line(o_tcl_f, var)
+            # Read verilog
+            self.__write_comment_line(o_tcl_f, "Read design files")
+            for var in self.__netlists_:
+                self.__write_read_verilog_line(o_tcl_f, var)
+            # Link: Use the first design name. Other design names will be switched during reporting phase
+            self.__write_link_design_line(o_tcl_f, self.__design_name_)
+
+            # Write unit
+            self.__write_comment_line(o_tcl_f, "Apply the following units")
+            self.__write_units_line(o_tcl_f)
+
+            # Read spef
+            self.__write_comment_line(o_tcl_f, "Read RC parasitic files")
+            for var in self.__spefs_:
+                f_idx = self.__spefs_.index(var)
+                self.__write_read_spef_line(o_tcl_f, self.__spef_modules_[f_idx], var)
+
+            # Read sdc
+            self.__write_comment_line(o_tcl_f, "Read SDC files")
+            for var in self.__sdcs_:
+                if var.endswith(".tcl"):
+                    self.__write_source_tcl_line(o_tcl_f, var)
+                elif var.endswith(".sdc"):
+                    self.__write_read_sdc_line(o_tcl_f, var)
+                else:
+                    raise Exception("Invalid file format for sdc file. Expect postfix [sdc|tcl]!")
+            # Read activity
+            if self.__report_type_ == REPORT_TYPE_POWER:
+                self.__write_comment_line(o_tcl_f, "Read activity files")
+                if len(self.__activities_):
+                    self.__write_read_activity_line(
+                        o_tcl_f,
+                        self.__activities_["ftype"],
+                        self.__activities_["fname"],
+                        self.__activities_["strip_path"],
+                    )
+            # Report area
+            if self.__report_type_ == REPORT_TYPE_AREA:
+                self.__write_comment_line(o_tcl_f, "Report area to file")
+                self.__write_report_area_line(
+                    o_tcl_f,
+                    self.__report_area_options_["file"],
+                    self.__remove_time_stamp_,
+                )
+            # Report power
+            if self.__report_type_ == REPORT_TYPE_POWER:
+                self.__write_comment_line(o_tcl_f, "Update power")
+                self.__write_update_power_line(o_tcl_f)
+                self.__write_comment_line(o_tcl_f, "Report power data to file")
+                for rpt_name in self.__report_power_files_.keys():
+                    self.__write_report_power_line(
+                        o_tcl_f,
+                        self.__report_power_files_[rpt_name][0],
+                        self.__report_power_files_[rpt_name][1],
+                        self.__report_power_files_[rpt_name][2],
+                    )
+
+            # Report benchmark timing
+            if self.__report_type_ == REPORT_TYPE_BENCHMARK_TIMING:
+                self.__write_comment_line(o_tcl_f, "Update timing")
+                self.__write_update_timing_line(o_tcl_f)
+                self.__write_comment_line(o_tcl_f, "Report benchmark timing data to file")
+                for rpt_name in self.__report_benchmark_timing_files_.keys():
+                    self.__write_report_benchmark_timing_line(
+                        o_tcl_f,
+                        self.__report_benchmark_timing_files_[rpt_name][0],
+                        self.__report_benchmark_timing_files_[rpt_name][1],
+                        self.__report_benchmark_timing_files_[rpt_name][2],
+                    )
+            # Report timing
+            if self.__report_type_ == REPORT_TYPE_TIMING and self.__report_timing_options_:
+                self.__write_comment_line(o_tcl_f, "Report timing to file")
+                self.__write_report_timing_line(
+                    o_tcl_f,
+                    self.__report_timing_options_["file"],
+                    self.__report_timing_options_["from_pin"],
+                    self.__report_timing_options_["to_pin"],
+                    self.__report_timing_options_["through_pin"],
+                    self.__report_timing_options_["from_edge"],
+                    self.__report_timing_options_["to_edge"],
+                    self.__report_timing_options_["max_delay"],
+                    self.__report_timing_options_["min_delay"],
+                    self.__report_timing_options_["delay_type"],
+                    self.__report_timing_options_["clock_group"],
+                    self.__report_timing_options_["nworst"],
+                    self.__report_timing_options_["max_paths"],
+                    self.__report_timing_show_details_,
+                    self.__remove_time_stamp_,
+                )
+
+            # Add custom report commands
+            if self.__report_custom_commands_:
+                self.__write_comment_line(o_tcl_f, "Report custom commands to file")
+            for cust_cmd in self.__report_custom_commands_:
+                self.__write_report_custom_command_line(o_tcl_f, cust_cmd)
+
+            # Save session
+            if self.__session_name_:
+                self.__write_save_session(o_tcl_f, self.__session_name_)
+            # Finish
+            self.__write_exit_line(o_tcl_f)
+
+    # Clear all the data
+    def clear(self):
+        self.__init__()
