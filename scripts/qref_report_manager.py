@@ -43,22 +43,22 @@ mark_flag = "__"
 TREPORT_PARSER_OPTION_ALLOW_UNCONSTRAINED_PATH = "allow_unconstrained_path"
 
 
-# Class of a PTPX report manager
-class PtpxReportManager:
+# Class of a QREF report manager
+class QrefReportManager:
     def __init__(self):
         # Internal data
-        self.__ptpx_timing_report_names_ = []
-        self.__ptpx_timing_report_designs_ = []
-        self.__ptpx_timing_report_files_ = []
-        self.__ptpx_timing_report_datas_ = []
-        self.__ptpx_timing_report_stats_ = []
-        self.__ptpx_timing_report_parser_options_ = []
+        self.__qref_timing_report_names_ = []
+        self.__qref_timing_report_designs_ = []
+        self.__qref_timing_report_files_ = []
+        self.__qref_timing_report_datas_ = []
+        self.__qref_timing_report_stats_ = []
+        self.__qref_timing_report_parser_options_ = []
 
-        self.__ptpx_power_report_names_ = []
-        self.__ptpx_power_report_files_ = []
-        self.__ptpx_power_report_datas_ = []
-        self.__ptpx_power_report_stats_ = []
-        self.__error_count_ = 0  # Flag it PTPX run is successfully or not
+        self.__qref_power_report_names_ = []
+        self.__qref_power_report_files_ = []
+        self.__qref_power_report_datas_ = []
+        self.__qref_power_report_stats_ = []
+        self.__error_count_ = 0  # Flag it QREF run is successfully or not
         self.__time_unit_ = 1.0
         # Constants
         self.__TRPT_STARTPOINT_ = "Startpoint: "
@@ -91,38 +91,38 @@ class PtpxReportManager:
         self.__time_unit_ = float(val)
 
     def timing_report_tasks(self):
-        return len(self.__ptpx_timing_report_names_)
+        return len(self.__qref_timing_report_names_)
 
     def create_timing_report_task(self, val):
-        idx = len(self.__ptpx_timing_report_names_)
-        self.__ptpx_timing_report_names_.append(val)
-        self.__ptpx_timing_report_files_.append([])
-        self.__ptpx_timing_report_designs_.append({})
-        self.__ptpx_timing_report_datas_.append([])
-        self.__ptpx_timing_report_stats_.append([])
-        self.__ptpx_timing_report_parser_options_.append({})
+        idx = len(self.__qref_timing_report_names_)
+        self.__qref_timing_report_names_.append(val)
+        self.__qref_timing_report_files_.append([])
+        self.__qref_timing_report_designs_.append({})
+        self.__qref_timing_report_datas_.append([])
+        self.__qref_timing_report_stats_.append([])
+        self.__qref_timing_report_parser_options_.append({})
         return idx
 
     def create_power_report_task(self, val):
-        idx = len(self.__ptpx_power_report_names_)
-        self.__ptpx_power_report_names_.append(val)
-        self.__ptpx_power_report_files_.append([])
-        self.__ptpx_power_report_datas_.append([])
-        self.__ptpx_power_report_stats_.append([])
+        idx = len(self.__qref_power_report_names_)
+        self.__qref_power_report_names_.append(val)
+        self.__qref_power_report_files_.append([])
+        self.__qref_power_report_datas_.append([])
+        self.__qref_power_report_stats_.append([])
         return idx
 
     def add_timing_report_file_to_task(self, task_idx, design_name, val):
-        self.__ptpx_timing_report_files_[task_idx].append(val)
-        self.__ptpx_timing_report_designs_[task_idx][val] = design_name
+        self.__qref_timing_report_files_[task_idx].append(val)
+        self.__qref_timing_report_designs_[task_idx][val] = design_name
 
     def set_timing_report_allow_unconstrained_path(self, task_idx, val):
-        self.__ptpx_timing_report_parser_options_[task_idx][
+        self.__qref_timing_report_parser_options_[task_idx][
             TREPORT_PARSER_OPTION_ALLOW_UNCONSTRAINED_PATH
         ] = val
 
     def add_power_report_file_to_task(self, task_idx, val):
-        self.__ptpx_power_report_files_[task_idx].append(val)
-        return self.__ptpx_power_report_files_
+        self.__qref_power_report_files_[task_idx].append(val)
+        return self.__qref_power_report_files_
 
     # Parse the timing reports under a defined taskpattern = re.compile(r'leak\s*power', re.IGNORECASE)
     def __parse_timing_report__(self, task_idx, design_name, rpt_file):
@@ -158,7 +158,7 @@ class PtpxReportManager:
                     curr_state = self.__TRPT_PARSE_POINT_STAGE2_
                     continue
                 if curr_state == self.__TRPT_PARSE_POINT_STAGE2_:
-                    if self.__ptpx_timing_report_parser_options_[task_idx][
+                    if self.__qref_timing_report_parser_options_[task_idx][
                         TREPORT_PARSER_OPTION_ALLOW_UNCONSTRAINED_PATH
                     ]:
                         if line_str.startswith(self.__TRPT_TARR_):
@@ -190,7 +190,7 @@ class PtpxReportManager:
                         logging.debug(f"{self.__TDB_SSLK_} is {sslk_str}")
                         tcnt += 1
                     # For an unconstrained path
-                    if self.__ptpx_timing_report_parser_options_[task_idx][
+                    if self.__qref_timing_report_parser_options_[task_idx][
                         TREPORT_PARSER_OPTION_ALLOW_UNCONSTRAINED_PATH
                     ] and line_str.startswith(self.__TRPT_UNCONSTDPATH_):
                         curr_state = self.__TRPT_PARSE_START_
@@ -209,12 +209,12 @@ class PtpxReportManager:
                         logging.debug(f"Force {self.__TDB_TSLK_} to {trow[self.__TDB_TSLK_]}")
                         logging.debug(f"Force {self.__TDB_SSLK_} to {trow[self.__TDB_SSLK_]}")
                         # Add the time info to database
-                        self.__ptpx_timing_report_datas_[task_idx].append(trow.copy())
+                        self.__qref_timing_report_datas_[task_idx].append(trow.copy())
                     elif tcnt == 3:
                         curr_state = self.__TRPT_PARSE_START_
                         tcnt = 0
                         # Add the time info to database
-                        self.__ptpx_timing_report_datas_[task_idx].append(trow.copy())
+                        self.__qref_timing_report_datas_[task_idx].append(trow.copy())
 
     # Parse the power reports under a defined task
     def __parse_power_report__(self, task_idx, rpt_file):
@@ -267,22 +267,22 @@ class PtpxReportManager:
                             del first_data[j + 1]
                             break
                         info_list_strip_join[0] = first_data
-        self.__ptpx_power_report_datas_ = info_list_strip_join
+        self.__qref_power_report_datas_ = info_list_strip_join
 
     # Parse the timing reports under a defined task
     def parse_timing_reports_by_task(self, task_idx):
-        self.__ptpx_timing_report_datas_[task_idx] = []
-        for rpt_file in self.__ptpx_timing_report_files_[task_idx]:
+        self.__qref_timing_report_datas_[task_idx] = []
+        for rpt_file in self.__qref_timing_report_files_[task_idx]:
             # Parse the report file
             self.__parse_timing_report__(
-                task_idx, self.__ptpx_timing_report_designs_[task_idx][rpt_file], rpt_file
+                task_idx, self.__qref_timing_report_designs_[task_idx][rpt_file], rpt_file
             )
         self.__analyze_timing_data__(task_idx)
 
     # Parse the power reports under a defined task
     def parse_power_reports_by_task(self, task_idx):
-        self.__ptpx_power_report_datas_[task_idx] = []
-        for rpt_file in self.__ptpx_power_report_files_[task_idx]:
+        self.__qref_power_report_datas_[task_idx] = []
+        for rpt_file in self.__qref_power_report_files_[task_idx]:
             # Parse the report file
             self.__parse_power_report__(task_idx, rpt_file)
 
@@ -296,12 +296,12 @@ class PtpxReportManager:
         avg_attr = {}
         data_row = [self.__TDB_TREQ_, self.__TDB_TARR_, self.__TDB_TSLK_]
         avg_cnt = 0
-        for trow_data in self.__ptpx_timing_report_datas_[task_idx]:
+        for trow_data in self.__qref_timing_report_datas_[task_idx]:
             # Update stats
             for tag in data_row:
                 if tag not in trow_data:
                     raise Exception(
-                        f"{tag} not found in the report for timing summary task '{self.__ptpx_timing_report_names_[task_idx]}'! Please double check the raw report!\n"
+                        f"{tag} not found in the report for timing summary task '{self.__qref_timing_report_names_[task_idx]}'! Please double check the raw report!\n"
                     )
                 if tag not in max_attr:
                     max_attr[tag] = float(trow_data[tag])
@@ -322,35 +322,35 @@ class PtpxReportManager:
             else:
                 avg_attr[tag] = avg_attr[tag] / avg_cnt
         # Updata database
-        self.__ptpx_timing_report_stats_[task_idx] = {}
+        self.__qref_timing_report_stats_[task_idx] = {}
         for tag in data_row:
-            self.__ptpx_timing_report_stats_[task_idx][tag] = {}
+            self.__qref_timing_report_stats_[task_idx][tag] = {}
             if tag not in max_attr:
                 raise Exception(
-                    f"Maximum of {tag} not found in the report for timing summary task '{self.__ptpx_timing_report_names_[task_idx]}'! Please double check the raw report!\n"
+                    f"Maximum of {tag} not found in the report for timing summary task '{self.__qref_timing_report_names_[task_idx]}'! Please double check the raw report!\n"
                 )
             if tag not in min_attr:
                 raise Exception(
-                    f"Minimum of {tag} not found in the report for timing summary task '{self.__ptpx_timing_report_names_[task_idx]}'! Please double check the raw report!\n"
+                    f"Minimum of {tag} not found in the report for timing summary task '{self.__qref_timing_report_names_[task_idx]}'! Please double check the raw report!\n"
                 )
             if tag not in avg_attr:
                 raise Exception(
-                    f"Average of {tag} not found in the report for timing summary task '{self.__ptpx_timing_report_names_[task_idx]}'! Please double check the raw report!\n"
+                    f"Average of {tag} not found in the report for timing summary task '{self.__qref_timing_report_names_[task_idx]}'! Please double check the raw report!\n"
                 )
-            self.__ptpx_timing_report_stats_[task_idx][tag][self.__TDB_MAX_] = max_attr[tag]
-            self.__ptpx_timing_report_stats_[task_idx][tag][self.__TDB_MIN_] = min_attr[tag]
-            self.__ptpx_timing_report_stats_[task_idx][tag][self.__TDB_AVG_] = avg_attr[tag]
+            self.__qref_timing_report_stats_[task_idx][tag][self.__TDB_MAX_] = max_attr[tag]
+            self.__qref_timing_report_stats_[task_idx][tag][self.__TDB_MIN_] = min_attr[tag]
+            self.__qref_timing_report_stats_[task_idx][tag][self.__TDB_AVG_] = avg_attr[tag]
 
     # Write timing data to a csv
     def write_timing_variable_to_yaml(
         self, task_idx, yaml_file, append2file, yvars, timing_type, data_type, scale_factor
     ):
         # Sanity checks
-        if timing_type not in self.__ptpx_timing_report_stats_[task_idx]:
+        if timing_type not in self.__qref_timing_report_stats_[task_idx]:
             timing_types = [self.__TDB_TREQ_, self.__TDB_TARR_, self.__TDB_TSLK_]
             timing_type_str = "[" + "|".join(timing_types) + "]"
             raise Exception(f"Timing type '{timing_type}' is not valid. Expect {timing_type_str}")
-        if data_type not in self.__ptpx_timing_report_stats_[task_idx][timing_type]:
+        if data_type not in self.__qref_timing_report_stats_[task_idx][timing_type]:
             data_types = [self.__TDB_MAX_, self.__TDB_MIN_, self.__TDB_AVG_]
             data_type_str = "[" + "|".join(data_types) + "]"
             raise Exception(f"Timing data type '{data_type}' is not valid. Expect {data_type_str}")
@@ -363,13 +363,13 @@ class PtpxReportManager:
         with open(yaml_file, file_write_type) as yfile:
             for yvar in yvars:
                 yfile.write(
-                    f"{yvar}: {scale_factor * self.__ptpx_timing_report_stats_[task_idx][timing_type][data_type]}\n"
+                    f"{yvar}: {scale_factor * self.__qref_timing_report_stats_[task_idx][timing_type][data_type]}\n"
                 )
 
     # Write timing data to a csv
     def write_timing_variable_to_csv(self, task_idx, csv_file, append2file, yvars, timing_type):
         # Sanity checks
-        if timing_type not in self.__ptpx_timing_report_stats_[task_idx]:
+        if timing_type not in self.__qref_timing_report_stats_[task_idx]:
             timing_types = [self.__TDB_TREQ_, self.__TDB_TARR_, self.__TDB_TSLK_]
             timing_type_str = "[" + "|".join(timing_types) + "]"
             raise Exception(f"Timing type '{timing_type}' is not valid. Expect {timing_type_str}")
@@ -392,7 +392,7 @@ class PtpxReportManager:
                 data_row.append(yvar)
                 for data_type in stats_row:
                     data_row.append(
-                        self.__ptpx_timing_report_stats_[task_idx][timing_type][data_type]
+                        self.__qref_timing_report_stats_[task_idx][timing_type][data_type]
                     )
                 spamwriter.writerow(data_row)
 
@@ -402,35 +402,35 @@ class PtpxReportManager:
         csv_type_keyword = csv_type.split(" ")[0]
         power_report_datas_for_csv = []
         integer_csv = 0
-        if self.__ptpx_power_report_datas_:
+        if self.__qref_power_report_datas_:
             os.makedirs(os.path.dirname(csv_file), exist_ok=True)
-            for i in range(len(self.__ptpx_power_report_datas_[0])):
-                if csv_type_keyword.lower() in str(self.__ptpx_power_report_datas_[0][i].lower()):
+            for i in range(len(self.__qref_power_report_datas_[0])):
+                if csv_type_keyword.lower() in str(self.__qref_power_report_datas_[0][i].lower()):
                     integer_csv = i
-            for element in range(len(self.__ptpx_power_report_datas_)):
+            for element in range(len(self.__qref_power_report_datas_)):
 
-                for ele in range(len(self.__ptpx_power_report_datas_[element])):
+                for ele in range(len(self.__qref_power_report_datas_[element])):
 
                     if ele == integer_csv:
                         if csv_type_hierachy_level == 2:
 
                             if (
-                                self.__ptpx_power_report_datas_[element][0]
+                                self.__qref_power_report_datas_[element][0]
                                 .split(flag_character)[0]
                                 .startswith(specify_keyword)
                             ):
                                 power_report_datas_for_csv.append(
                                     [
-                                        self.__ptpx_power_report_datas_[element][0].split("(")[0],
-                                        self.__ptpx_power_report_datas_[element][integer_csv],
+                                        self.__qref_power_report_datas_[element][0].split("(")[0],
+                                        self.__qref_power_report_datas_[element][integer_csv],
                                     ]
                                 )
 
                         elif csv_type_hierachy_level == "all":
                             power_report_datas_for_csv.append(
                                 [
-                                    self.__ptpx_power_report_datas_[element][0].split("(")[0],
-                                    self.__ptpx_power_report_datas_[element][integer_csv],
+                                    self.__qref_power_report_datas_[element][0].split("(")[0],
+                                    self.__qref_power_report_datas_[element][integer_csv],
                                 ]
                             )
                         elif csv_type_hierachy_level is None:
@@ -444,8 +444,8 @@ class PtpxReportManager:
                 power_report_datas_for_csv.insert(
                     0,
                     [
-                        self.__ptpx_power_report_datas_[0][0],
-                        self.__ptpx_power_report_datas_[0][integer_csv],
+                        self.__qref_power_report_datas_[0][0],
+                        self.__qref_power_report_datas_[0][integer_csv],
                     ],
                 )
         else:
@@ -455,7 +455,7 @@ class PtpxReportManager:
         # power_report_datas_for_csv.insert(
         #     0,
         #     [
-        #         self.__ptpx_power_report_datas_[0][integer_csv],
+        #         self.__qref_power_report_datas_[0][integer_csv],
         #     ],
         # )
 
@@ -482,7 +482,7 @@ class PtpxReportManager:
         with open(sum_file, "w") as sumf:
             spamwriter = csv.writer(sumf, delimiter=",", quotechar="|", quoting=csv.QUOTE_MINIMAL)
             spamwriter.writerow(head_row)
-            for trow_data in self.__ptpx_timing_report_datas_[task_idx]:
+            for trow_data in self.__qref_timing_report_datas_[task_idx]:
                 curr_row = []
                 for tag in head_row:
                     curr_row.append(trow_data[tag])
@@ -499,7 +499,7 @@ class PtpxReportManager:
                 stats_row.append(stats_tag)
                 for data_tag in data_row:
                     stats_row.append(
-                        self.__ptpx_timing_report_stats_[task_idx][data_tag][stats_tag]
+                        self.__qref_timing_report_stats_[task_idx][data_tag][stats_tag]
                     )
                 stats_row.append("")
                 spamwriter.writerow(stats_row)
@@ -510,7 +510,7 @@ class PtpxReportManager:
         os.makedirs(os.path.dirname(sum_file), exist_ok=True)
         # 1. Collect data
         path_delay = []
-        for trow_data in self.__ptpx_timing_report_datas_[task_idx]:
+        for trow_data in self.__qref_timing_report_datas_[task_idx]:
             path_delay.append(trow_data[self.__TDB_TARR_])
 
         # 2. Create a distribution histogram
@@ -537,28 +537,28 @@ class PtpxReportManager:
     ):
         integer_hist = 0
         power_report_datas_for_hist = []
-        if self.__ptpx_power_report_datas_:
+        if self.__qref_power_report_datas_:
             histogram_type_keyword = histogram_type.split(" ")[0]
 
-            for i in range(len(self.__ptpx_power_report_datas_[0])):
+            for i in range(len(self.__qref_power_report_datas_[0])):
                 if histogram_type_keyword.lower() in str(
-                    self.__ptpx_power_report_datas_[0][i].lower()
+                    self.__qref_power_report_datas_[0][i].lower()
                 ):
                     integer_hist = i
-            for element in range(len(self.__ptpx_power_report_datas_)):
-                for ele in range(len(self.__ptpx_power_report_datas_[element])):
+            for element in range(len(self.__qref_power_report_datas_)):
+                for ele in range(len(self.__qref_power_report_datas_[element])):
                     if ele == integer_hist:
                         if histogram_type_hierachy_level == 2:
 
                             if (
-                                self.__ptpx_power_report_datas_[element][0]
+                                self.__qref_power_report_datas_[element][0]
                                 .split(flag_character)[0]
                                 .startswith(specify_keyword)
                             ):
                                 power_report_datas_for_hist.append(
                                     [
-                                        self.__ptpx_power_report_datas_[element][0],
-                                        self.__ptpx_power_report_datas_[element][integer_hist],
+                                        self.__qref_power_report_datas_[element][0],
+                                        self.__qref_power_report_datas_[element][integer_hist],
                                     ]
                                 )
                         else:
@@ -601,31 +601,31 @@ class PtpxReportManager:
     ):
         power_report_datas_for_dist = []
         integer_dist = 0
-        if self.__ptpx_power_report_datas_:
+        if self.__qref_power_report_datas_:
             distribution_type_keyword = distribution_type.split(" ")[0]
-            for i in range(len(self.__ptpx_power_report_datas_[0])):
+            for i in range(len(self.__qref_power_report_datas_[0])):
                 if distribution_type_keyword.lower() in str(
-                    self.__ptpx_power_report_datas_[0][i].lower()
+                    self.__qref_power_report_datas_[0][i].lower()
                 ):
                     integer_dist = i
-            for element in range(len(self.__ptpx_power_report_datas_)):
-                for ele in range(len(self.__ptpx_power_report_datas_[element])):
+            for element in range(len(self.__qref_power_report_datas_)):
+                for ele in range(len(self.__qref_power_report_datas_[element])):
                     if ele == integer_dist:
                         if distribution_type_hierachy_level == 2:
 
                             if (
-                                self.__ptpx_power_report_datas_[element][0]
+                                self.__qref_power_report_datas_[element][0]
                                 .split(flag_character)[0]
                                 .startswith(specify_keyword)
                             ):
                                 power_report_datas_for_dist.append(
                                     [
-                                        self.__ptpx_power_report_datas_[element][0].split("(")[0],
-                                        self.__ptpx_power_report_datas_[element][integer_dist],
+                                        self.__qref_power_report_datas_[element][0].split("(")[0],
+                                        self.__qref_power_report_datas_[element][integer_dist],
                                     ]
                                 )
                         else:
-                            # power_report_datas_for_dist = self.__ptpx_power_report_datas_
+                            # power_report_datas_for_dist = self.__qref_power_report_datas_
                             raise ValueError(
                                 "Distribution_type_hierachy_level only supports input value 2!!!!Please confirm that you have entered the correct value."
                             )
@@ -711,7 +711,7 @@ class PtpxReportManager:
         os.makedirs(os.path.dirname(sum_file), exist_ok=True)
         # 1. Collect data
         path_delay = []
-        for trow_data in self.__ptpx_timing_report_datas_[task_idx]:
+        for trow_data in self.__qref_timing_report_datas_[task_idx]:
             path_delay.append(trow_data[self.__TDB_TARR_])
 
         # 2. Create a raw bar illustration

@@ -12,8 +12,8 @@ import gzip
 # Constants
 
 
-# Class of a PTPX sdc generator
-class PtpxSdcManager:
+# Class of a QREF sdc generator
+class QrefSdcManager:
     def __init__(self):
         # Internal data
         self.__device_name_ = ""
@@ -31,23 +31,23 @@ class PtpxSdcManager:
         self.__DEFAULT_VALUE_ = "0"
         self.__GZIP_FILE_POSTFIX_ = ".gz"
 
-    # Set the device name to run the PTPX job
+    # Set the device name to run the QREF job
     def set_device_name(self, val):
         self.__device_name_ = val
 
-    # Set the device version to run the PTPX job
+    # Set the device version to run the QREF job
     def set_device_version(self, val):
         self.__device_version_ = val
 
-    # Set the runtime directory to execute PTPX job
+    # Set the runtime directory to execute QREF job
     def set_input_bitstream_base_file(self, val):
         self.__input_bitstream_base_ = val
 
-    # Set the runtime directory to execute PTPX job
+    # Set the runtime directory to execute QREF job
     def set_input_bitstream_value_file(self, val):
         self.__input_bitstream_value_ = val
 
-    # Set the runtime directory to execute PTPX job
+    # Set the runtime directory to execute QREF job
     def set_output_sdc_file(self, val):
         self.__output_sdc_ = val
 

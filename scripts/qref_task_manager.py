@@ -143,16 +143,6 @@ CURRENT_DESIGN_KEYWORD = "[current_design]"
 CURRENT_BENCHMARK_KEYWORD = "[current_benchmark]"
 CURRENT_TASK_NAME_KEYWORD = "[current_task_name]"
 
-
-DEVICE_DATA_MAP = {
-    "alkaid": {
-        "t22ulp": "utils/device_data/alkaid_t22ulp_constants.yml",
-        "s40ulp": "utils/device_data/alkaid_s40ulp_constants.yml",
-        "s40ll": "utils/device_data/alkaid_s40ll_constants.yml",
-        "t22ull": "utils/device_data/alkaid_t22ull_constants.yml",
-    }
-}
-
 # Constants
 POWER_ANALYSIS_TIMEBASED = "time_based"
 POWER_ANALYSIS_AVG = "average"
@@ -160,8 +150,8 @@ DESIGN_EXT_FILE_TAG = "file:"
 DEFAULT_PATH_EDGE = "both"
 
 
-# Class of a PTPX task manager
-class PtpxTaskManager:
+# Class of a QREF task manager
+class QrefTaskManager:
     def __init__(self):
         # Internal data
         self.__db_ = {}
@@ -293,14 +283,6 @@ class PtpxTaskManager:
     def include_on_chip_variation(self):
         self.__check_valid()
         return self.__db_[NETLIST_TAG][NETLIST_ONCHIPVARIATION_TAG]
-
-    # Infer the file name which contains the device data with given device name and version
-    def device_data_filename(self, root_dir):
-        self.__check_valid()
-        root_abspath = os.path.abspath(root_dir)
-        dev_name = self.device_name()
-        dev_ver = str(self.device_version())
-        return os.path.join(root_abspath, DEVICE_DATA_MAP[dev_name][dev_ver])
 
     # get the Process-Voltage-Temperature corner label
     def corner(self):

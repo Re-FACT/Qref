@@ -49,7 +49,7 @@ CURRENT_FILETYPE_KEYWORD = "[current_file_type]"
 
 
 # Class of a PTPX device manager
-class PtpxDeviceManager:
+class QrefDeviceManager:
     def __init__(self):
         # Internal data
         self.__pdk_root_ = ""

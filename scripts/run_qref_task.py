@@ -7,16 +7,19 @@ import glob
 import argparse
 import logging
 import re
+import sys
 import time
 from datetime import timedelta
 from datetime import datetime
 from xml.dom import minidom
-import ptpx_tcl_writer
-import ptpx_task_manager
-import ptpx_device_manager
-import ptpx_job_manager
-import ptpx_report_manager
-import ptpx_sdc_manager
+from pathlib import Path
+import qref_tool_manager
+import qref_tcl_writer
+import qref_task_manager
+import qref_device_manager
+import qref_job_manager
+import qref_report_manager
+import qref_sdc_manager
 
 #####################################################################
 # Error codes
@@ -24,7 +27,6 @@ import ptpx_sdc_manager
 error_codes = {"SUCCESS": 0, "ERROR": 1, "FILE_ERROR": 2}
 
 # Constants
-PTPX_TCL_FNAME = "run_ptpx.tcl"
 BITSTREAM_SDC_FNAME = "bitstream.sdc"
 FPGA_NETLIST_TOP_MODULE = "fpga_top"
 NETLIST_NAME_TO_TRIM = "_icv_in_design"
@@ -35,22 +37,39 @@ space_limit = 80  # Maximum space tuned for the screen width
 #####################################################################
 # Initialize logger
 #####################################################################
-logging.basicConfig(format="%(levelname)s: %(message)s", level=logging.INFO)
-# logging.basicConfig(format="%(levelname)s: %(message)s", level=logging.DEBUG)
+def setup_logging(log_file=None, log_mode="both"):
+    handlers = []
 
+    # Terminal output
+    if not log_file or log_mode == "both":
+        handlers.append(logging.StreamHandler(sys.stdout))
+
+    # File output
+    if log_file:
+        log_path = Path(log_file)
+        try:
+            log_path.parent.mkdir(parents=True, exist_ok=True)
+            handlers.append(logging.FileHandler(log_path, mode="w"))
+        except OSError as e:
+            print(f"Failed to create log file '{log_path}': {e}", file=sys.stderr)
+            sys.exit(error_codes["FILE_ERROR"])
+        handlers.append(logging.FileHandler(log_file, mode="w"))
+
+    logging.basicConfig(
+        level=logging.INFO, format="[%(levelname)s] %(message)s", handlers=handlers, force=True
+    )
 
 #####################################################################
-# Generate the tcl script for a PTPX task
-def generate_ptpx_tcl_filename(tcldir):
-    return os.path.join(os.path.abspath(tcldir), PTPX_TCL_FNAME)
-
+# Generate the tcl script for a QREF task
+def generate_qref_runtime_fpath(tcldir, fname):
+    return os.path.join(os.path.abspath(tcldir), fname)
 
 #####################################################################
-# Generate the common parts of tcl script for a PTPX task which can fit multiple purpose:
+# Generate the common parts of tcl script for a QREF task which can fit multiple purpose:
 # - load design
 # - load pdk
 #####################################################################
-def generate_ptpx_tcl_common_part(
+def generate_qref_tcl_common_part(
     tcl_writer, task_mgr, device_mgr, use_custom_pdk, rootdir, top_module_name, no_spef
 ):
     num_errors = 0
@@ -154,9 +173,9 @@ def generate_ptpx_tcl_common_part(
 
 
 #####################################################################
-# Generate the tcl script for a PTPX task for reporting area purpose
+# Generate the tcl script for a QREF task for reporting area purpose
 #####################################################################
-def generate_ptpx_report_area_tcl_file(
+def generate_qref_report_area_tcl_file(
     tclfname, rootdir, task_mgr, device_mgr, use_custom_pdk, task_id, no_spef
 ):
     # Log runtime
@@ -166,11 +185,11 @@ def generate_ptpx_report_area_tcl_file(
 
     logging.info("Writing tcl file '" + str(tcl_fname) + "'...")
 
-    tcl_writer = ptpx_tcl_writer.PtpxTclWriter()
+    tcl_writer = qref_tcl_writer.QrefTclWriter()
     tcl_writer.set_purpose_report_area()
     tcl_writer.set_time_unit(task_mgr.time_unit())
 
-    num_errors += generate_ptpx_tcl_common_part(
+    num_errors += generate_qref_tcl_common_part(
         tcl_writer,
         task_mgr,
         device_mgr,
@@ -201,9 +220,9 @@ def generate_ptpx_report_area_tcl_file(
 
 
 #####################################################################
-# Generate the tcl script for a PTPX task for report timing purpose
+# Generate the tcl script for a QREF task for report timing purpose
 #####################################################################
-def generate_ptpx_report_timing_tcl_file(
+def generate_qref_report_timing_tcl_file(
     tclfname,
     rootdir,
     task_mgr,
@@ -221,7 +240,7 @@ def generate_ptpx_report_timing_tcl_file(
 
     logging.info("Writing tcl file '" + str(tcl_fname) + "'...")
 
-    tcl_writer = ptpx_tcl_writer.PtpxTclWriter()
+    tcl_writer = qref_tcl_writer.QrefTclWriter()
     tcl_writer.set_purpose_report_timing()
     tcl_writer.set_time_unit(task_mgr.time_unit())
 
@@ -236,7 +255,7 @@ def generate_ptpx_report_timing_tcl_file(
     # Check number of designs
     dsgn_ids = task_mgr.report_timing_designs(task_id)
 
-    num_errors += generate_ptpx_tcl_common_part(
+    num_errors += generate_qref_tcl_common_part(
         tcl_writer,
         task_mgr,
         device_mgr,
@@ -309,9 +328,9 @@ def generate_ptpx_report_timing_tcl_file(
 
 
 #####################################################################
-# Generate the tcl script for a PTPX task for reporting power purpose
+# Generate the tcl script for a QREF task for reporting power purpose
 #####################################################################
-def generate_ptpx_report_benchmark_timing_tcl_file(
+def generate_qref_report_benchmark_timing_tcl_file(
     tclfname,
     rootdir,
     task_mgr,
@@ -329,13 +348,13 @@ def generate_ptpx_report_benchmark_timing_tcl_file(
 
     logging.info("Writing tcl file '" + str(tcl_fname) + "'...")
 
-    tcl_writer = ptpx_tcl_writer.PtpxTclWriter()
+    tcl_writer = qref_tcl_writer.QrefTclWriter()
     tcl_writer.set_purpose_report_benchmark_timing()
     tcl_writer.set_time_unit(task_mgr.time_unit())
     # Fill data
     tcl_writer.add_appvar("timing_report_unconstrained_paths", "true")
 
-    num_errors += generate_ptpx_tcl_common_part(
+    num_errors += generate_qref_tcl_common_part(
         tcl_writer,
         task_mgr,
         device_mgr,
@@ -379,9 +398,9 @@ def generate_ptpx_report_benchmark_timing_tcl_file(
 
 
 #####################################################################
-# Generate the tcl script for a PTPX task for reporting power purpose
+# Generate the tcl script for a QREF task for reporting power purpose
 #####################################################################
-def generate_ptpx_report_power_tcl_file(
+def generate_qref_report_power_tcl_file(
     tclfname,
     rootdir,
     task_mgr,
@@ -399,7 +418,7 @@ def generate_ptpx_report_power_tcl_file(
 
     logging.info("Writing tcl file '" + str(tcl_fname) + "'...")
 
-    tcl_writer = ptpx_tcl_writer.PtpxTclWriter()
+    tcl_writer = qref_tcl_writer.QrefTclWriter()
     tcl_writer.set_purpose_report_power()
     tcl_writer.set_time_unit(task_mgr.time_unit())
     # Fill data
@@ -407,7 +426,7 @@ def generate_ptpx_report_power_tcl_file(
     tcl_writer.add_appvar("power_analysis_mode", task_mgr.report_power_method(pwr_task))
     tcl_writer.add_appvar("power_report_leakage_breakdown", "true")
 
-    num_errors += generate_ptpx_tcl_common_part(
+    num_errors += generate_qref_tcl_common_part(
         tcl_writer,
         task_mgr,
         device_mgr,
@@ -426,7 +445,7 @@ def generate_ptpx_report_power_tcl_file(
 
     # Add activity
     # - If users does not provide a strip path, use the default one
-    if task_mgr.report_power_method(pwr_task) == ptpx_task_manager.POWER_ANALYSIS_TIMEBASED:
+    if task_mgr.report_power_method(pwr_task) == qref_task_manager.POWER_ANALYSIS_TIMEBASED:
         activity_type = task_mgr.report_power_activity_type(pwr_task)
         activity_file = task_mgr.report_power_activity_file(pwr_task, curr_design)
         activity_strip_path = task_mgr.report_power_activity_strip_path(pwr_task, curr_design)
@@ -466,11 +485,11 @@ def generate_ptpx_report_power_tcl_file(
 #  - Gate-level: apply bitstream-to-sdc conversion
 #  - Post-layout-level: apply bitstream reordering and then bitstream-to-sdc conversion
 #####################################################################
-def generate_sta_task_bitstream_sdc(task_mgr, sta_task, device_mgr, ptpx_rundir):
-    # Output file is always under the ptpx runtime directory
-    sdc_fname = os.path.join(os.getcwd(), ptpx_rundir, BITSTREAM_SDC_FNAME)
+def generate_sta_task_bitstream_sdc(task_mgr, sta_task, device_mgr, qref_rundir):
+    # Output file is always under the qref runtime directory
+    sdc_fname = os.path.join(os.getcwd(), qref_rundir, BITSTREAM_SDC_FNAME)
 
-    sdc_mgr = ptpx_sdc_manager.PtpxSdcManager()
+    sdc_mgr = qref_sdc_manager.QrefSdcManager()
     sdc_mgr.set_input_bitstream_base_file(task_mgr.report_timing_bitstream_base_file(sta_task))
     sdc_mgr.set_input_bitstream_value_file(task_mgr.report_timing_bitstream_value_file(sta_task))
     sdc_mgr.set_device_name(task_mgr.device_name())
@@ -490,12 +509,12 @@ def generate_sta_task_bitstream_sdc(task_mgr, sta_task, device_mgr, ptpx_rundir)
 #  - Post-layout-level: apply bitstream reordering and then bitstream-to-sdc conversion
 #####################################################################
 def generate_benchmark_sta_task_bitstream_sdc(
-    task_mgr, sta_task, device_mgr, ptpx_rundir, curr_design
+    task_mgr, sta_task, device_mgr, qref_rundir, curr_design
 ):
-    # Output file is always under the ptpx runtime directory
-    sdc_fname = os.path.join(os.getcwd(), ptpx_rundir, BITSTREAM_SDC_FNAME)
+    # Output file is always under the qref runtime directory
+    sdc_fname = os.path.join(os.getcwd(), qref_rundir, BITSTREAM_SDC_FNAME)
 
-    sdc_mgr = ptpx_sdc_manager.PtpxSdcManager()
+    sdc_mgr = qref_sdc_manager.QrefSdcManager()
     sdc_mgr.set_input_bitstream_base_file(
         task_mgr.report_benchmark_timing_bitstream_base_file(sta_task, curr_design)
     )
@@ -518,11 +537,11 @@ def generate_benchmark_sta_task_bitstream_sdc(
 #  - Gate-level: apply bitstream-to-sdc conversion
 #  - Post-layout-level: apply bitstream reordering and then bitstream-to-sdc conversion
 #####################################################################
-def generate_power_task_bitstream_sdc(task_mgr, pwr_task, device_mgr, ptpx_rundir, curr_design):
-    # Output file is always under the ptpx runtime directory
-    sdc_fname = os.path.join(os.getcwd(), ptpx_rundir, BITSTREAM_SDC_FNAME)
+def generate_power_task_bitstream_sdc(task_mgr, pwr_task, device_mgr, qref_rundir, curr_design):
+    # Output file is always under the qref runtime directory
+    sdc_fname = os.path.join(os.getcwd(), qref_rundir, BITSTREAM_SDC_FNAME)
 
-    sdc_mgr = ptpx_sdc_manager.PtpxSdcManager()
+    sdc_mgr = qref_sdc_manager.QrefSdcManager()
     sdc_mgr.set_input_bitstream_base_file(
         task_mgr.report_power_bitstream_base_file(pwr_task, curr_design)
     )
@@ -546,12 +565,12 @@ if __name__ == "__main__":
     # Execute when the module is not initialized from an import statement
 
     # Parse the options and apply sanity checks
-    parser = argparse.ArgumentParser(description="Run a PrimeTime PX task for power analysis")
+    parser = argparse.ArgumentParser(description="Run a STA task for timing/power analysis")
     parser.add_argument("--config", required=True, help="The task configuration file")
     parser.add_argument(
         "--power_report_summary",
         default="power_report_summary.rpt",
-        help="The summary report extracted from the original power report generated by PTPX",
+        help="The summary report extracted from the original power report generated by QREF",
     )
     parser.add_argument(
         "--root_directory",
@@ -559,14 +578,20 @@ if __name__ == "__main__":
         help="The root directory to search pdk, netlists etc. which are required by the task",
     )
     parser.add_argument(
-        "--custom_pdk",
-        default="",
-        help="The PDK configuration for a custom PDK. Once defined, the pdk setting in your task configuration will be overwritten except the corner selection.",
+        "--tool_config",
+        required=True,
+        help="The tool configuration for available STA tools and their arguments",
     )
+    parser.add_argument(
+        "--pdk_config",
+        required=True,
+        help="The PDK configuration for a PDK. Once defined, the pdk setting in your task configuration will be overwritten except the corner selection.",
+    )
+
     parser.add_argument(
         "--file_generation_only",
         action="store_true",
-        help="Only generate input files for PTPX flow, skip running PTPX",
+        help="Only generate input files for QREF flow, skip running PTPX",
     )
     parser.add_argument(
         "-ont",
@@ -578,7 +603,7 @@ if __name__ == "__main__":
     parser.add_argument(
         "--no_spef",
         action="store_true",
-        help="Force to ignore RC parasitics from SPEF file when running PTPX. Useful to diagnose post-layout netlists",
+        help="Force to ignore RC parasitics from SPEF file when running QREF. Useful to diagnose post-layout netlists",
     )
     parser.add_argument(
         "--no_scaling_factor",
@@ -588,10 +613,22 @@ if __name__ == "__main__":
     parser.add_argument(
         "--parse_report_only",
         action="store_true",
-        help="Only parse the reports and generate a report summary, skip file generation and running PTPX",
+        help="Only parse the reports and generate a report summary, skip file generation and running QREF",
     )
     parser.add_argument(
-        "--ptpx_rundir", default="_snps_ptpx", help="The runtime directory to execute PTPX task"
+        "--qref_rundir", default="_qref", help="The runtime directory to execute QREF task"
+    )
+    parser.add_argument(
+        "--log_file",
+        type=str,
+        default=None,
+        help="Specify a log file to which all the messages will be outputted to. If not specified, no log file will be created",
+    )
+    parser.add_argument(
+        "--log_mode",
+        choices=["file", "both"],
+        default="both",
+        help="Output to file only or both terminal and file. Can be [ file | both ]. In file mode, all the outputs will be save in the log file and nothing shown in terminal.",
     )
 
     parser.add_argument(
@@ -606,11 +643,12 @@ if __name__ == "__main__":
     start_time = time.time()
 
     args = parser.parse_args()
+    setup_logging(args.log_file, args.log_mode)
 
     num_errors = 0
 
     # Read task configuration
-    task_mgr = ptpx_task_manager.PtpxTaskManager()
+    task_mgr = qref_task_manager.QrefTaskManager()
     task_mgr.load(args.config)
     # TODO: Perform overload
     if args.overwrite_netlist_type != OPTION_NETLIST_TYPE_FROM_CONFIG:
@@ -628,7 +666,7 @@ if __name__ == "__main__":
             )
 
     # Read device data based on the selection in task configuration
-    device_mgr = ptpx_device_manager.PtpxDeviceManager()
+    device_mgr = qref_device_manager.QrefDeviceManager()
     use_custom_pdk = False
     if args.custom_pdk:
         use_custom_pdk = True
@@ -639,18 +677,18 @@ if __name__ == "__main__":
         device_data_file = task_mgr.device_data_filename(args.root_directory)
         device_mgr.load(device_data_file)
 
-    job_mgr = ptpx_job_manager.PtpxJobManager()
-    job_mgr.set_runtime_dir_prefix(args.ptpx_rundir)
+    job_mgr = qref_job_manager.QrefJobManager()
+    job_mgr.set_runtime_dir_prefix(args.qref_rundir)
     rpt_dir = []
     # For each task: area analysis, power analysis or timing analysis task
     # Create a separated runtime directory and run
     for area_task in task_mgr.report_area_tasks():
         job_name = "area_" + task_mgr.report_area_task_name(area_task)
         job_mgr.create_job(job_name)
-        ptpx_job_rundir = job_mgr.ptpx_rundir(job_name)
-        # Generate tcl script to run PTPX
-        tcl_fname = generate_ptpx_tcl_filename(ptpx_job_rundir)
-        num_errors += generate_ptpx_report_area_tcl_file(
+        qref_job_rundir = job_mgr.qref_rundir(job_name)
+        # Generate tcl script to run QREF
+        tcl_fname = generate_qref_tcl_filename(qref_job_rundir)
+        num_errors += generate_qref_report_area_tcl_file(
             tcl_fname,
             args.root_directory,
             task_mgr,
@@ -671,17 +709,17 @@ if __name__ == "__main__":
                 + task_mgr.report_timing_current_design(sta_task, sta_design)
             )
             job_mgr.create_job(job_name)
-            ptpx_job_rundir = job_mgr.ptpx_rundir(job_name)
+            qref_job_rundir = job_mgr.qref_rundir(job_name)
             # Generate SDC based on bitstream files
             bitstream_sdc_fname = ""
             if task_mgr.report_timing_require_bitstream(sta_task):
                 bitstream_sdc_fname = generate_sta_task_bitstream_sdc(
-                    task_mgr, sta_task, device_mgr, ptpx_job_rundir
+                    task_mgr, sta_task, device_mgr, qref_job_rundir
                 )
 
-            # Generate tcl script to run PTPX
-            tcl_fname = generate_ptpx_tcl_filename(ptpx_job_rundir)
-            num_errors += generate_ptpx_report_timing_tcl_file(
+            # Generate tcl script to run QREF
+            tcl_fname = generate_qref_tcl_filename(qref_job_rundir)
+            num_errors += generate_qref_report_timing_tcl_file(
                 tcl_fname,
                 args.root_directory,
                 task_mgr,
@@ -705,18 +743,18 @@ if __name__ == "__main__":
                 + task_mgr.report_power_design_name(pwr_task, pwr_design)
             )
             job_mgr.create_job(job_name)
-            ptpx_job_rundir = job_mgr.ptpx_rundir(job_name)
+            qref_job_rundir = job_mgr.qref_rundir(job_name)
 
             # Generate SDC based on bitstream files
             bitstream_sdc_fname = ""
             if task_mgr.report_power_require_bitstream(pwr_task):
                 bitstream_sdc_fname = generate_power_task_bitstream_sdc(
-                    task_mgr, pwr_task, device_mgr, ptpx_job_rundir, pwr_design
+                    task_mgr, pwr_task, device_mgr, qref_job_rundir, pwr_design
                 )
-            # Generate tcl script to run PTPX
-            tcl_fname = generate_ptpx_tcl_filename(ptpx_job_rundir)
+            # Generate tcl script to run QREF
+            tcl_fname = generate_qref_tcl_filename(qref_job_rundir)
 
-            num_errors += generate_ptpx_report_power_tcl_file(
+            num_errors += generate_qref_report_power_tcl_file(
                 tcl_fname,
                 args.root_directory,
                 task_mgr,
@@ -740,21 +778,21 @@ if __name__ == "__main__":
                 + task_mgr.report_benchmark_timing_design_name(sta_task, sta_design)
             )
             job_mgr.create_job(job_name)
-            ptpx_job_rundir = job_mgr.ptpx_rundir(job_name)
+            qref_job_rundir = job_mgr.qref_rundir(job_name)
             # Generate SDC based on bitstream files
             bitstream_sdc_fname = ""
             if task_mgr.report_benchmark_timing_require_bitstream(sta_task):
                 bitstream_sdc_fname = generate_benchmark_sta_task_bitstream_sdc(
-                    task_mgr, sta_task, device_mgr, ptpx_job_rundir, sta_design
+                    task_mgr, sta_task, device_mgr, qref_job_rundir, sta_design
                 )
             else:
                 raise Exception(
                     f"Benchmark timing task '{sta_task}' missing the required bitstream!"
                 )
 
-            # Generate tcl script to run PTPX
-            tcl_fname = generate_ptpx_tcl_filename(ptpx_job_rundir)
-            num_errors += generate_ptpx_report_benchmark_timing_tcl_file(
+            # Generate tcl script to run QREF
+            tcl_fname = generate_qref_tcl_filename(qref_job_rundir)
+            num_errors += generate_qref_report_benchmark_timing_tcl_file(
                 tcl_fname,
                 args.root_directory,
                 task_mgr,
@@ -771,25 +809,25 @@ if __name__ == "__main__":
                     task_mgr.report_benchmark_timing_report_path(sta_task, sta_design, rpt_idx)
                 )
 
-    # Run PTPX and check errors
+    # Run QREF and check errors
     if args.file_generation_only or args.parse_report_only:
-        logging.info("User selects to skip running PTPX.")
+        logging.info("User selects to skip running QREF.")
     else:
         # Create report directories so that primetime do not stop on the error
         for rdir in rpt_dir:
             os.makedirs(os.path.dirname(rdir), exist_ok=True)
-        job_mgr.run_ptpx_all(args.jobs, True)
+        job_mgr.run_qref_all(args.jobs, True)
         num_errors += job_mgr.num_errors()
         if num_errors:
-            logging.info(f"PTPX job finished with {num_errors} errors")
+            logging.info(f"QREF job finished with {num_errors} errors")
         else:
-            logging.info(f"PTPX job finished successfully")
+            logging.info(f"QREF job finished successfully")
 
     if args.parse_report_only:
-        rpt_mgr = ptpx_report_manager.PtpxReportManager()
+        rpt_mgr = qref_report_manager.QrefReportManager()
         rpt_mgr.set_time_unit(task_mgr.time_unit2float())
-        # Read PTPX reports and generate final report
-        logging.info(f"Generating PTPX report summary...")
+        # Read QREF reports and generate final report
+        logging.info(f"Generating QREF report summary...")
         for task_id in task_mgr.timing_summary_tasks():
             rpt_task_id = rpt_mgr.create_timing_report_task(
                 task_mgr.timing_summary_task_name(task_id)
@@ -947,7 +985,7 @@ if __name__ == "__main__":
     end_time = time.time()
     time_diff = timedelta(seconds=(end_time - start_time))
 
-    time_str = "Running PTPX power analysis flow took " + str(time_diff)
+    time_str = "Running Qref power analysis flow took " + str(time_diff)
     logging.info(time_str)
 
     if num_errors == 0:

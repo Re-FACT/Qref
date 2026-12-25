@@ -9,27 +9,27 @@ from datetime import datetime
 import threading
 
 # Constants
-PTPX_EXEC = "pt_shell"
-PTPX_LOG_FILE = "ptpx_run.log"
+QREF_EXEC = "pt_shell"
+QREF_LOG_FILE = "qref_run.log"
 SPACE_LIMIT = 80  # Maximum space tuned for the screen width
 
 
-# Class of a PTPX job run manager
-class PtpxJobManager:
+# Class of a QREF job run manager
+class QrefJobManager:
     def __init__(self):
         # Internal data
         self.__new_thread_wait_time_ = 1  # [sec.] Give a wait time before starting the next thread. Avoid any conflicts in switching directories
-        self.__ptpx_rundir_prefix_ = "_snps_ptpx"
+        self.__qref_rundir_prefix_ = "_qref"
         self.__job_names_ = []
         self.__tcl_scripts_ = []
         self.__rundirs_ = (
             []
-        )  # Directory when PTPX is actually called. All the intermediate files will be kept there
-        self.__error_counts_ = []  # Flag it PTPX run is successfully or not
+        )  # Directory when QREF is actually called. All the intermediate files will be kept there
+        self.__error_counts_ = []  # Flag it QREF run is successfully or not
 
     # Set default runtime directory name
     def set_runtime_dir_prefix(self, val):
-        self.__ptpx_rundir_prefix_ = val
+        self.__qref_rundir_prefix_ = val
 
     # Create a new job
     def create_job(self, job_name):
@@ -41,33 +41,33 @@ class PtpxJobManager:
         # Give a default empty script
         self.__tcl_scripts_.append("")
         # Set a default value
-        self.__rundirs_.append(self.__ptpx_rundir_prefix_ + "_" + job_name)
+        self.__rundirs_.append(self.__qref_rundir_prefix_ + "_" + job_name)
         # Clear error count
         self.__error_counts_.append(0)
 
     # Get the runtime directory for a given job
-    def ptpx_rundir(self, job_name):
+    def qref_rundir(self, job_name):
         if job_name not in self.__job_names_:
             raise Exception("Intend to access/mutate a job which has not been created!")
         job_idx = self.__job_names_.index(job_name)
         return self.__rundirs_[job_idx]
 
-    # Set the tcl script to run the PTPX job
+    # Set the tcl script to run the QREF job
     def set_tcl_script(self, job_name, val):
         if job_name not in self.__job_names_:
             raise Exception("Intend to access/mutate a job which has not been created!")
         job_idx = self.__job_names_.index(job_name)
         self.__tcl_scripts_[job_idx] = val
 
-    # Set the runtime directory to execute PTPX job
+    # Set the runtime directory to execute QREF job
     def set_runtime_dir(self, job_name, val):
         if job_name not in self.__job_names_:
             raise Exception("Intend to access/mutate a job which has not been created!")
         job_idx = self.__job_names_.index(job_name)
         self.__rundirs_[job_idx] = val
 
-    # Run a PTPX job with a given job name
-    def __thread_run_ptpx(self, thread_sema, job_name, check_log, job_status, job_time, curr_dir):
+    # Run a QREF job with a given job name
+    def __thread_run_qref(self, thread_sema, job_name, check_log, job_status, job_time, curr_dir):
         if job_name not in self.__job_names_:
             raise Exception("Intend to access/mutate a job which has not been created!")
         job_idx = self.__job_names_.index(job_name)
@@ -93,13 +93,13 @@ class PtpxJobManager:
             # Change to the runtime directory
             os.chdir(os.path.join(curr_dir, self.__rundirs_[job_idx]))
             logging.debug(f"Changed to directory: {self.__rundirs_[job_idx]}")
-            # Run PTPX
+            # Run QREF
             run_cmd = (
-                PTPX_EXEC
+                QREF_EXEC
                 + " -f "
                 + os.path.abspath(self.__tcl_scripts_[job_idx])
                 + " > "
-                + PTPX_LOG_FILE
+                + QREF_LOG_FILE
             )
             # Current, we have to disable checks because PrimeTime has issues when loading library compilers
             subprocess.run(run_cmd, shell=True, check=False)
@@ -109,30 +109,30 @@ class PtpxJobManager:
             end_time = time.time()
             job_time[job_name] = timedelta(seconds=(end_time - start_time))
 
-            time_str = "Running PTPX job '" + job_name + "' took " + str(job_time[job_name])
+            time_str = "Running QREF job '" + job_name + "' took " + str(job_time[job_name])
             end_time_str = datetime.fromtimestamp(end_time).isoformat()
             logging.info(job_name + " ends  at" + time_logging_space + end_time_str)
 
             # check log
             if check_log:
-                job_status[job_name] += self.parse_ptpx_log(job_name)
+                job_status[job_name] += self.parse_qref_log(job_name)
 
             return job_status
 
-    # Check a PTPX log, count the number errors found
-    def parse_ptpx_log(self, job_name):
+    # Check a QREF log, count the number errors found
+    def parse_qref_log(self, job_name):
         num_errors = 0
         if job_name not in self.__job_names_:
             raise Exception("Intend to access/mutate a job which has not been created!")
         job_idx = self.__job_names_.index(job_name)
         # Log runtime
         start_time = time.time()
-        log_path = os.path.join(self.__rundirs_[job_idx], PTPX_LOG_FILE)
+        log_path = os.path.join(self.__rundirs_[job_idx], QREF_LOG_FILE)
         log_abspath = os.path.abspath(log_path)
         # Check if the tcl script is valid
         if not os.path.isfile(log_abspath):
-            raise Exception(f"Expect PTPX run log file at '{log_abspath}' but not found!")
-        logging.info(f"Checking PTPX log file '{log_abspath}'...")
+            raise Exception(f"Expect QREF run log file at '{log_abspath}' but not found!")
+        logging.info(f"Checking QREF log file '{log_abspath}'...")
 
         with open(log_abspath, "r") as logf:
             log_lines = logf.readlines()
@@ -141,27 +141,27 @@ class PtpxJobManager:
                 if re.search("Fatal:", curr_line):
                     is_err = True
                 if re.search("Error", curr_line):
-                    # Add an exception which does not impact the ptpx run failures; just some env setup issue
+                    # Add an exception which does not impact the qref run failures; just some env setup issue
                     if (
                         curr_line
                         != "Error: Library Compiler executable path is not set. (PT-063)\n"
                     ):
                         is_err = True
                 if is_err:
-                    # logging("PTPX run error [LINE" + str(line_num) + "]: ")
+                    # logging("QREF run error [LINE" + str(line_num) + "]: ")
                     logging.error(curr_line)
                     num_errors += 1
 
         end_time = time.time()
         time_diff = timedelta(seconds=(end_time - start_time))
 
-        time_str = "Checking PTPX log file took " + str(time_diff)
+        time_str = "Checking QREF log file took " + str(time_diff)
         logging.info(time_str)
 
         return num_errors
 
-    # Run all PTPX jobs with a given maximum number of jobs in parrallel
-    def run_ptpx_all(self, max_num_jobs, check_log):
+    # Run all QREF jobs with a given maximum number of jobs in parrallel
+    def run_qref_all(self, max_num_jobs, check_log):
         # Create thread pool
         thread_sema = threading.BoundedSemaphore(value=max_num_jobs)
         thread_list = []
@@ -174,7 +174,7 @@ class PtpxJobManager:
 
         for key in self.__job_names_:
             curr_thread = threading.Thread(
-                target=self.__thread_run_ptpx,
+                target=self.__thread_run_qref,
                 args=(thread_sema, key, check_log, job_status, job_time, curr_dir),
             )
             curr_thread.start()
