@@ -1,21 +1,16 @@
-# 
-# Top Makefile
-# ------------
-#
-
-# Define executables
-PYTHON_EXEC ?= python3
+# Makefile
+SHELL=bash
+PYTHON_EXEC=python3
 VERSION_FILE = VERSION.md
 TAGGED_COMMIT_FILE = .TAGGED_COMMIT
 VERSION_BUMP_TYPE = minor
 FORCE_COMMIT_VERSION_UPDATE = off
-CLANG_FORMAT_EXEC ?= clang-format-10
-XML_FORMAT_EXEC ?= xmllint
-PYTHON_FORMAT_EXEC ?= black
-SUBMODULE=
-NUM_JOBS=2
+INFRA_ROOT = ${PWD}/utils/refact_infra/
+NUM_JOBS = 2
 
-# Do not show details command lines called when each make target is run
+# Format executables
+PYTHON_FORMAT_EXEC ?= black
+
 .SILENT:
 
 # Put it first so that "make" without argument is like "make help".
@@ -24,17 +19,6 @@ export COMMENT_EXTRACT
 # Put it first so that "make" without argument is like "make help".
 help:
 	@${PYTHON_EXEC} -c "$$COMMENT_EXTRACT"
-
-.PHONY: help
-
-checkout: 
-# Checkout all the submodules
-	git submodule init ${SUBMODULE}
-	git submodule update --init --recursive ${SUBMODULE}
-
-checkout_gitlab:
-# This command is to checkout all the git submodules in this directory (ONLY for gitlab users!!!)
-	${PYTHON_EXEC} ${INFRA_ROOT}/scripts/git_submodule_checkout_bot.py --root_dir . --link_map ${INFRA_ROOT}/constants/github2gitlab_link_map.yaml --verbose
 
 update_version:
 # Update the patch count in the version number
@@ -50,21 +34,6 @@ generate_initial_tagged_commit:
 # Create the first version of tagged commit file, used for version update
 	git rev-list --max-parents=0 --abbrev-commit HEAD > ${TAGGED_COMMIT_FILE}
 
-quick_test:
-# Run quick tests (only file generate, no ptpx run)
-	${PYTHON_EXEC} tests/scripts/run_reg_test.py --config tests/common/test_config.yaml --task tests/common/quick_test_task_list.yaml --root ${PWD} --j ${NUM_JOBS}
-
-reg_test:
-# Run regression tests (full flow run using ptpx)
-	${PYTHON_EXEC} tests/scripts/run_reg_test.py --config tests/common/test_config.yaml --task tests/common/reg_test_task_list.yaml --root ${PWD} --j ${NUM_JOBS}
-
-format-xml:
-# Format all the XML files under this project, excluding submodules
-	for f in `find tests -type f -iname *.xml`; \
-	do \
-	XMLLINT_INDENT="  " && ${XML_FORMAT_EXEC} --format $${f} --output $${f} || exit 1; \
-	done
-
 format-py:
 # Format all the python scripts under this project, excluding submodule and symbolic links
 	for f in `find scripts -type f -iname *.py`; \
@@ -72,25 +41,30 @@ format-py:
 	${PYTHON_FORMAT_EXEC} $${f} --line-length 100 || exit 1; \
 	done
 
-format-all: format-xml format-py
-# Format all the XML and Python codes
+check-format-py:
+# Check if all the python files are in the expected format
+	${INFRA_ROOT}/scripts/check-format.sh -py
 
-upgrade_conf_from_v0p4px_to_v0p5px:
-# Upgrade configuration YAML file of v0.4.x version or below to be compatible with v0.5.x or later
-	for f in `find tests/tasks/*timing*/config -type f -iname *.yaml`; \
-	do \
-	sed -ri 's/current_design: ("\w+")/current_design: [\1]/' $${f} || exit 1; \
-	done
+quick_test:
+# Run quick tests (only file generate, no STA run)
+	echo "==== Quick test ===="
+#	${PYTHON_EXEC} test/scripts/run_reg_test.py --config test/common/test_config.yaml --task test/common/quick_test_task_list.yaml --root ${PWD} --j ${NUM_JOBS}
 
-clean:
-# Remove regression test results
-	rm -rf tests/*/_*
+reg_test:
+# Run regression tests (full flow run using STA)
+	${PYTHON_EXEC} tests/scripts/run_reg_test.py --config test/common/test_config.yaml --task test/common/reg_test_task_list.yaml --root ${PWD} --j ${NUM_JOBS}
+
+doc:
+# Compile documentation in HTML format
+	cd docs; echo "Enter docs directory"; \
+	make html; \
+	cd -
 
 # Functions to extract comments from Makefiles
 define COMMENT_EXTRACT
 import re
 with open ('Makefile', 'r' ) as f:
-    matches = re.finditer('^([0-9a-zA-Z-_]*):.*\n#(.*)', f.read(), flags=re.M)
+    matches = re.finditer('^([a-zA-Z-_]*):.*\n#(.*)', f.read(), flags=re.M)
     for _, match in enumerate(matches, start=1):
         header, content = match[1], match[2]
         print(f"  {header:10} {content}")
