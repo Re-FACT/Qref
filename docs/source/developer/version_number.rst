@@ -28,7 +28,7 @@ Version Update Rules
 To update the version number, please follow the rules:
 
 - Major and minor version number are defined by maintainers
-- Patch number is automatically updated through github actions. See detailed in the `workflow file <https://github.com/RapidFlex/flex_efpga4k/blob/master/.github/workflows/patch_updater.yml>`_
+- Patch number is automatically updated through github actions. 
 
 Version updates are made in the following scenario
 

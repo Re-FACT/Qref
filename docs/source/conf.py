@@ -36,8 +36,8 @@ import sphinxcontrib.rsvgconverter
 # -- Project information -----------------------------------------------------
 
 project = u'Qref'
-copyright = u'2022 RapidFlex'
-author = u'RapidFlex'
+copyright = u'2026 ReFACT'
+author = u'Xifan Tang'
 
 # The short X.Y version
 with open("VERSION.md") as ver_f:
