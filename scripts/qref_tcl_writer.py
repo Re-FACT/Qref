@@ -17,8 +17,8 @@ PATH_SPEC_DEFAULT = "both"
 PATH_SPEC_MAP = {PATH_SPEC_RISE: "rise_", PATH_SPEC_FALL: "fall_", PATH_SPEC_DEFAULT: ""}
 
 
-# Class of A general purpose PTPX Tcl writer
-class PtpxTclWriter:
+# Class of A general purpose QREF Tcl writer
+class QrefTclWriter:
     def __init__(self):
         # constants
         self.__CURRENT_PATH_KEYWORD_ = "[current_path]"
