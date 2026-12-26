@@ -62,7 +62,7 @@ Each report should contain the following information
 
 .. option:: command="<list>"
 
-  List the commands to run in PTPX when creating a report file. The commands will be executed serially.
+  List the commands to run in Qref when creating a report file. The commands will be executed serially.
   For example,
 
 .. code-block::

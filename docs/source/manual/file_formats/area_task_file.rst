@@ -23,7 +23,7 @@ Each task should constain the following information.
 
 .. option:: report_file="<string>"
 
-  Specify the path to output report file by PTPX
+  Specify the path to output report file by Qref
 
   .. note:: Use keyword ``[current_design]`` in the path to customize the report file name. For example, when applied to ``current_design=tileA", ``./report/[current_design]_area.rpt" will be converted to ``./report/tileA_area.rpt``
 

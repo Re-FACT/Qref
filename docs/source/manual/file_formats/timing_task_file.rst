@@ -49,7 +49,7 @@ User can define the timing paths with details starting point, ending points, bas
 
 .. option:: report_file="<string>"
 
-  Specify the path to output report file by PTPX. When there are multiple design names, a report file path without keyword ``[current_design]`` will result in all the timing results are in the same file. Use the keyword ``[current_design]`` to separate the timing results into individual files
+  Specify the path to output report file by Qref. When there are multiple design names, a report file path without keyword ``[current_design]`` will result in all the timing results are in the same file. Use the keyword ``[current_design]`` to separate the timing results into individual files
 
   .. note:: Use keyword ``[current_design]`` in the path to customize the report file name. For example, when applied to ``current_design=tileA", ``./report/[current_design]_area.rpt" will be converted to ``./report/tileA_area.rpt"
 
@@ -89,7 +89,7 @@ User can define the timing paths with details starting point, ending points, bas
 
   Specify the pins which are through points of the timing paths which the report timing task should consider. The syntax is the same as ``from_pin``
 
-  .. note:: The sequence of the through pins in the list matters! It determines the sequence of through points which PTPX will follow when analyzing a given timing path. For example, the following code forces a report timing task which starts from ``input_a`` and ends to ``input_b``, which should go through first either ``pin_c[0]`` or ``pin_c[1]``, and then ``pin_d``.
+  .. note:: The sequence of the through pins in the list matters! It determines the sequence of through points which Qref will follow when analyzing a given timing path. For example, the following code forces a report timing task which starts from ``input_a`` and ends to ``input_b``, which should go through first either ``pin_c[0]`` or ``pin_c[1]``, and then ``pin_d``.
 
   .. code-block:: yaml
 
