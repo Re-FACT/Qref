@@ -70,7 +70,7 @@ def generate_qref_runtime_fpath(tcldir, fname):
 # - load pdk
 #####################################################################
 def generate_qref_tcl_common_part(
-    tcl_writer, task_mgr, device_mgr, use_custom_pdk, rootdir, top_module_name, no_spef
+    tcl_writer, task_mgr, device_mgr, rootdir, top_module_name, no_spef
 ):
     num_errors = 0
     config_root = os.getcwd()
@@ -78,10 +78,7 @@ def generate_qref_tcl_common_part(
     # Add db one by one
     selected_corner = task_mgr.corner()
     sclib_corner = device_mgr.sclib_corner(selected_corner)
-    db_root = task_mgr.db_root()
-    if use_custom_pdk:
-        db_root = ""
-    for sc_lib in device_mgr.standard_cell_libs(db_root, sclib_corner, config_root):
+    for sc_lib in device_mgr.standard_cell_libs(sclib_corner, config_root):
         tcl_writer.add_db(sc_lib)
 
     # If there is no db available, skip
@@ -171,54 +168,6 @@ def generate_qref_tcl_common_part(
 
     return num_errors
 
-
-#####################################################################
-# Generate the tcl script for a QREF task for reporting area purpose
-#####################################################################
-def generate_qref_report_area_tcl_file(
-    tclfname, rootdir, task_mgr, device_mgr, use_custom_pdk, task_id, no_spef
-):
-    # Log runtime
-    start_time = time.time()
-
-    num_errors = 0
-
-    logging.info("Writing tcl file '" + str(tcl_fname) + "'...")
-
-    tcl_writer = qref_tcl_writer.QrefTclWriter()
-    tcl_writer.set_purpose_report_area()
-    tcl_writer.set_time_unit(task_mgr.time_unit())
-
-    num_errors += generate_qref_tcl_common_part(
-        tcl_writer,
-        task_mgr,
-        device_mgr,
-        use_custom_pdk,
-        rootdir,
-        task_mgr.report_area_current_design(task_id),
-        no_spef,
-    )
-
-    # Specify the design name only for report timing
-    tcl_writer.set_design_name(task_mgr.report_area_current_design(task_id))
-
-    # Set report file
-    tcl_writer.set_report_area_file(task_mgr.report_area_report_file(task_id))
-    tcl_writer.set_remove_time_stamp(task_mgr.report_area_remove_time_stamp(task_id))
-
-    # Output to file
-    os.makedirs(os.path.dirname(tcl_fname), exist_ok=True)
-    tcl_writer.write(tcl_fname)
-
-    end_time = time.time()
-    time_diff = timedelta(seconds=(end_time - start_time))
-
-    time_str = "Write tcl took " + str(time_diff)
-    logging.info(time_str)
-
-    return num_errors
-
-
 #####################################################################
 # Generate the tcl script for a QREF task for report timing purpose
 #####################################################################
@@ -227,7 +176,6 @@ def generate_qref_report_timing_tcl_file(
     rootdir,
     task_mgr,
     device_mgr,
-    use_custom_pdk,
     bitstream_sdc_fname,
     task_id,
     design_id,
@@ -259,7 +207,6 @@ def generate_qref_report_timing_tcl_file(
         tcl_writer,
         task_mgr,
         device_mgr,
-        use_custom_pdk,
         rootdir,
         task_mgr.report_timing_current_design(task_id, design_id),
         no_spef,
@@ -335,7 +282,6 @@ def generate_qref_report_benchmark_timing_tcl_file(
     rootdir,
     task_mgr,
     device_mgr,
-    use_custom_pdk,
     bitstream_sdc_fname,
     sta_task,
     curr_design,
@@ -358,7 +304,6 @@ def generate_qref_report_benchmark_timing_tcl_file(
         tcl_writer,
         task_mgr,
         device_mgr,
-        use_custom_pdk,
         rootdir,
         task_mgr.report_benchmark_timing_design_name(sta_task, curr_design),
         no_spef,
@@ -405,7 +350,6 @@ def generate_qref_report_power_tcl_file(
     rootdir,
     task_mgr,
     device_mgr,
-    use_custom_pdk,
     bitstream_sdc_fname,
     pwr_task,
     curr_design,
@@ -430,7 +374,6 @@ def generate_qref_report_power_tcl_file(
         tcl_writer,
         task_mgr,
         device_mgr,
-        use_custom_pdk,
         rootdir,
         task_mgr.report_power_design_name(pwr_task, curr_design),
         no_spef,
