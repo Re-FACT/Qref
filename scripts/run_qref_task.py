@@ -34,6 +34,7 @@ OPTION_NETLIST_TYPE_FROM_CONFIG = "__default__"
 
 space_limit = 80  # Maximum space tuned for the screen width
 
+
 #####################################################################
 # Initialize logger
 #####################################################################
@@ -59,10 +60,12 @@ def setup_logging(log_file=None, log_mode="both"):
         level=logging.INFO, format="[%(levelname)s] %(message)s", handlers=handlers, force=True
     )
 
+
 #####################################################################
 # Generate the tcl script for a QREF task
 def generate_qref_runtime_fpath(tcldir, fname):
     return os.path.join(os.path.abspath(tcldir), fname)
+
 
 #####################################################################
 # Generate the common parts of tcl script for a QREF task which can fit multiple purpose:
@@ -167,6 +170,7 @@ def generate_qref_tcl_common_part(
                 )
 
     return num_errors
+
 
 #####################################################################
 # Generate the tcl script for a QREF task for report timing purpose
@@ -501,7 +505,9 @@ def generate_power_task_bitstream_sdc(task_mgr, pwr_task, device_mgr, qref_rundi
     return sdc_fname
 
 
-def setup_job_manager_with_report_timing_tasks(root_dir, task_mgr, device_mgr, tool_mgr, job_mgr, rpt_dir, no_spef):
+def setup_job_manager_with_report_timing_tasks(
+    root_dir, task_mgr, device_mgr, tool_mgr, job_mgr, rpt_dir, no_spef
+):
     for sta_task in task_mgr.report_timing_tasks():
         for sta_design in task_mgr.report_timing_designs(sta_task):
             job_name = (
@@ -521,8 +527,12 @@ def setup_job_manager_with_report_timing_tasks(root_dir, task_mgr, device_mgr, t
 
             curr_tool = task_mgr.report_timing_task_sta_tool(sta_task)
             # Generate tcl script to run QREF
-            tcl_fpath = generate_qref_runtime_fpath(qref_job_rundir, tool_mgr.runtime_script(curr_tool))
-            log_fpath = generate_qref_runtime_fpath(qref_job_rundir, tool_mgr.runtime_log(curr_tool))
+            tcl_fpath = generate_qref_runtime_fpath(
+                qref_job_rundir, tool_mgr.runtime_script(curr_tool)
+            )
+            log_fpath = generate_qref_runtime_fpath(
+                qref_job_rundir, tool_mgr.runtime_log(curr_tool)
+            )
             num_errors += generate_qref_report_timing_tcl_file(
                 tcl_fpath,
                 root_dir,
@@ -550,7 +560,10 @@ def setup_job_manager_with_report_timing_tasks(root_dir, task_mgr, device_mgr, t
 
     return 0
 
-def setup_job_manager_with_report_power_tasks(root_dir, task_mgr, device_mgr, tool_mgr, job_mgr, rpt_dir, no_spef):
+
+def setup_job_manager_with_report_power_tasks(
+    root_dir, task_mgr, device_mgr, tool_mgr, job_mgr, rpt_dir, no_spef
+):
     for pwr_task in task_mgr.report_power_tasks():
         for pwr_design in task_mgr.report_power_designs(pwr_task):
             job_name = (
@@ -570,8 +583,12 @@ def setup_job_manager_with_report_power_tasks(root_dir, task_mgr, device_mgr, to
                 )
             curr_tool = task_mgr.report_power_task_sta_tool(pwr_task)
             # Generate tcl script to run QREF
-            tcl_fpath = generate_qref_runtime_fpath(qref_job_rundir, tool_mgr.runtime_script(curr_tool))
-            log_fpath = generate_qref_runtime_fpath(qref_job_rundir, tool_mgr.runtime_log(curr_tool))
+            tcl_fpath = generate_qref_runtime_fpath(
+                qref_job_rundir, tool_mgr.runtime_script(curr_tool)
+            )
+            log_fpath = generate_qref_runtime_fpath(
+                qref_job_rundir, tool_mgr.runtime_log(curr_tool)
+            )
             num_errors += generate_qref_report_power_tcl_file(
                 tcl_fpath,
                 root_dir,
@@ -598,7 +615,10 @@ def setup_job_manager_with_report_power_tasks(root_dir, task_mgr, device_mgr, to
 
     return 0
 
-def setup_job_manager_with_report_benchmark_timing_tasks(root_dir, task_mgr, device_mgr, tool_mgr, job_mgr, rpt_dir, no_spef):
+
+def setup_job_manager_with_report_benchmark_timing_tasks(
+    root_dir, task_mgr, device_mgr, tool_mgr, job_mgr, rpt_dir, no_spef
+):
     for sta_task in task_mgr.report_benchmark_timing_tasks():
         for sta_design in task_mgr.report_benchmark_timing_designs(sta_task):
             job_name = (
@@ -622,8 +642,12 @@ def setup_job_manager_with_report_benchmark_timing_tasks(root_dir, task_mgr, dev
 
             curr_tool = task_mgr.report_benchmark_timing_task_sta_tool(sta_task)
             # Generate tcl script to run QREF
-            tcl_fpath = generate_qref_runtime_fpath(qref_job_rundir, tool_mgr.runtime_script(curr_tool))
-            log_fpath = generate_qref_runtime_fpath(qref_job_rundir, tool_mgr.runtime_log(curr_tool))
+            tcl_fpath = generate_qref_runtime_fpath(
+                qref_job_rundir, tool_mgr.runtime_script(curr_tool)
+            )
+            log_fpath = generate_qref_runtime_fpath(
+                qref_job_rundir, tool_mgr.runtime_log(curr_tool)
+            )
             num_errors += generate_qref_report_benchmark_timing_tcl_file(
                 tcl_fpath,
                 root_dir,
@@ -652,12 +676,11 @@ def setup_job_manager_with_report_benchmark_timing_tasks(root_dir, task_mgr, dev
 
     return 0
 
+
 def report_timing_summary_tasks(rpt_mgr, task_mgr):
     logging.info(f"Generating Qref timing report summary...")
     for task_id in task_mgr.timing_summary_tasks():
-        rpt_task_id = rpt_mgr.create_timing_report_task(
-            task_mgr.timing_summary_task_name(task_id)
-        )
+        rpt_task_id = rpt_mgr.create_timing_report_task(task_mgr.timing_summary_task_name(task_id))
         for ttask_id in task_mgr.timing_summary_report_timing_tasks(task_id):
             rpt_timing_task_name = task_mgr.timing_summary_report_timing_task_name(
                 task_id, ttask_id
@@ -694,9 +717,7 @@ def report_timing_summary_tasks(rpt_mgr, task_mgr):
             bm_timing_task_id = task_mgr.find_report_benchmark_timing_task_index(
                 bm_rpt_timing_task_name
             )
-            bm_timing_dsgn_name = task_mgr.report_benchmark_timing_design_name(
-                bm_timing_task_id, 0
-            )
+            bm_timing_dsgn_name = task_mgr.report_benchmark_timing_design_name(bm_timing_task_id, 0)
             for curr_rpt_fpath in bm_timing_rpt_file:
                 if curr_rpt_fpath:
                     rpt_mgr.add_timing_report_file_to_task(
@@ -716,9 +737,7 @@ def report_timing_summary_tasks(rpt_mgr, task_mgr):
         if task_mgr.timing_summary_yaml(task_id):
             scfac = task_mgr.timing_summary_yaml_scale_factor(task_id)
             if args.no_scaling_factor:
-                logging.info(
-                    "User choose to ignore scaling factor from task configuration file"
-                )
+                logging.info("User choose to ignore scaling factor from task configuration file")
                 scfac = 1.0
             rpt_mgr.write_timing_variable_to_yaml(
                 task_id,
@@ -753,20 +772,15 @@ def report_timing_summary_tasks(rpt_mgr, task_mgr):
     logging.info(f"Done")
     return 0
 
+
 def report_power_summary_tasks(rpt_mgr, task_mgr):
     logging.info(f"Generating Qref power report summary...")
     # write power summary report
     for task_id in task_mgr.power_summary_tasks():
-        rpt_task_id = rpt_mgr.create_power_report_task(
-            task_mgr.power_summary_task_name(task_id)
-        )
+        rpt_task_id = rpt_mgr.create_power_report_task(task_mgr.power_summary_task_name(task_id))
         for ttask_id in task_mgr.power_summary_report_power_tasks(task_id):
-            rpt_power_task_name = task_mgr.power_summary_report_power_task_name(
-                task_id, ttask_id
-            )
-            power_rpt_file = task_mgr.find_report_power_report_file(
-                rpt_power_task_name, task_id
-            )
+            rpt_power_task_name = task_mgr.power_summary_report_power_task_name(task_id, ttask_id)
+            power_rpt_file = task_mgr.find_report_power_report_file(rpt_power_task_name, task_id)
             if not power_rpt_file:
                 raise Exception(
                     f"Invalid task name '{rpt_power_task_name}' for report power! Please double check if it does exist in your configuration file!"
@@ -783,8 +797,8 @@ def report_power_summary_tasks(rpt_mgr, task_mgr):
             histogram_type_hierachy_level = task_mgr.get_power_histogram_type_hierachy_level(
                 ttask_id
             )
-            distribution_type_hierachy_level = (
-                task_mgr.get_power_distribution_type_hierachy_level(ttask_id)
+            distribution_type_hierachy_level = task_mgr.get_power_distribution_type_hierachy_level(
+                ttask_id
             )
             distribution_type = task_mgr.get_power_distribution_type(ttask_id)
             csv_type_hierachy_level = task_mgr.get_power_csv_type_hierachy_level(ttask_id)
@@ -814,6 +828,7 @@ def report_power_summary_tasks(rpt_mgr, task_mgr):
 
     logging.info(f"Done")
     return 0
+
 
 #####################################################################
 # Main function
@@ -911,7 +926,7 @@ if __name__ == "__main__":
     tool_mgr = qref_tool_manager.QrefToolManager()
     tool_mgr.load(args.tool_config)
 
-    # Read device data by 
+    # Read device data by
     device_mgr = qref_device_manager.QrefDeviceManager()
     logging.info(f"Loading the PDK settings from\n\t{args.pdk_config}")
     device_mgr.load(args.pdk_config)
@@ -920,7 +935,9 @@ if __name__ == "__main__":
     if args.overwrite_netlist_type != OPTION_NETLIST_TYPE_FROM_CONFIG:
         if not task_mgr.valid_netlist_type(args.overwrite_netlist_type, True):
             exit(error_codes["ERROR"])
-        logging.info(f"User choose to overwrite the netlist type from command-line option: {args.overwrite_netlist_type}")
+        logging.info(
+            f"User choose to overwrite the netlist type from command-line option: {args.overwrite_netlist_type}"
+        )
         task_mgr.set_netlist_type(args.overwrite_netlist_type, True)
 
     # Sanity checks
@@ -938,9 +955,15 @@ if __name__ == "__main__":
     job_mgr.set_runtime_dir_prefix(args.qref_rundir)
     rpt_dir = []
     # For each task: timing analysis, power analysis or benchmark timing analysis task
-    num_errors += setup_job_manager_with_report_timing_tasks(args.root_directory, task_mgr, device_mgr, tool_mgr, job_mgr, rpt_dir, args.no_spef)
-    num_errors += setup_job_manager_with_report_power_tasks(args.root_directory, task_mgr, device_mgr, tool_mgr, job_mgr, rpt_dir, args.no_spef)
-    num_errors += setup_job_manager_with_report_benchmark_timing_tasks(args.root_directory, task_mgr, device_mgr, tool_mgr, job_mgr, rpt_dir, args.no_spef)
+    num_errors += setup_job_manager_with_report_timing_tasks(
+        args.root_directory, task_mgr, device_mgr, tool_mgr, job_mgr, rpt_dir, args.no_spef
+    )
+    num_errors += setup_job_manager_with_report_power_tasks(
+        args.root_directory, task_mgr, device_mgr, tool_mgr, job_mgr, rpt_dir, args.no_spef
+    )
+    num_errors += setup_job_manager_with_report_benchmark_timing_tasks(
+        args.root_directory, task_mgr, device_mgr, tool_mgr, job_mgr, rpt_dir, args.no_spef
+    )
 
     # Run QREF and check errors
     if args.file_generation_only or args.parse_report_only:
