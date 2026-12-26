@@ -1,0 +1,8 @@
+# Infra
+envyaml==1.0.201125
+
+# Python linter and formatter
+black==26.3.1
+pylint==2.7.4
+# Visualization and data processing
+seaborn
