@@ -35,7 +35,7 @@ import sphinxcontrib.rsvgconverter
 
 # -- Project information -----------------------------------------------------
 
-project = u'PtpxUtil'
+project = u'Qref'
 copyright = u'2022 RapidFlex'
 author = u'RapidFlex'
 
@@ -177,7 +177,7 @@ def setup(app):
 # -- Options for HTMLHelp output ---------------------------------------------
 
 # Output file base name for HTML help builder.
-htmlhelp_basename = 'PtpxUtildoc'
+htmlhelp_basename = 'Qrefdoc'
 
 
 # -- Options for LaTeX output ------------------------------------------------
@@ -204,8 +204,8 @@ latex_elements = {
 # (source start file, target name, title,
 #  author, documentclass [howto, manual, or own class]).
 latex_documents = [
-    (master_doc, 'ptpxutil.tex', u'PTPX Utility Documentation',
-     u'RapidFlex', 'manual'),
+    (master_doc, 'qref.tex', u'Qref Documentation',
+     u'ReFACT', 'manual'),
 ]
 
 
@@ -214,7 +214,7 @@ latex_documents = [
 # One entry per manual page. List of tuples
 # (source start file, name, description, authors, manual section).
 man_pages = [
-    (master_doc, 'ptpxutil', u'PTPX Utility Documentation',
+    (master_doc, 'qref', u'Qref Documentation',
      [author], 1)
 ]
 
@@ -225,8 +225,8 @@ man_pages = [
 # (source start file, target name, title, author,
 #  dir menu entry, description, category)
 texinfo_documents = [
-    (master_doc, 'ptpxutil', u'PTPX Util Documentation',
-     author, 'RapidFlex', 'RapidFlex Software',
+    (master_doc, 'qref', u'Qref Documentation',
+     author, 'ReFACT', 'ReFACT Software',
      'Miscellaneous'),
 ]
 

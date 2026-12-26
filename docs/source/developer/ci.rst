@@ -51,15 +51,3 @@ Workflows are executed on two type of runners (computers)
 - Github-hosted runners
 
 - Self-hosted runners
-
-Github-Hosted Runners
-^^^^^^^^^^^^^^^^^^^^^
-
-All the detect-changes parts of workflow are executed here because they do not require in-house tools
-
-Self-Hosted Runners
-^^^^^^^^^^^^^^^^^^^
-
-Nightly workflow are executed here because they require a long runtime and large disk space.
-
-Currently, the self-hosted runners are on the ``eda_us`` workstation
