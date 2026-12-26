@@ -3,11 +3,11 @@
 Task File (.yaml)
 =================
 
-The task file aims to provide a standard way for users to create a PTPX task run. 
-The task file is the key input file for users to craft, before running a PTPX task.
-The task file contains essential information required to set up PTPX scripts.
+The task file aims to provide a standard way for users to create a Qref task run. 
+The task file is the key input file for users to craft, before running a Qref task.
+The task file contains essential information required to set up Qref scripts.
 
-Due to various purpose on PTPX, this part includes only commonly used syntax. 
+Due to various purpose on Qref, this part includes only commonly used syntax. 
 For specific task objective, please find details in 
 
 - Area analysis: :ref:`file_format_area_task_file`
@@ -32,7 +32,7 @@ Device-related information should be defined under the ``device`` section
 Unit-related Syntax
 -------------------
 
-Units to be applied in PTPX run should be defined under the ``units`` section.
+Units to be applied in Qref run should be defined under the ``units`` section.
 If not defined, the default units will be considered:
 
 .. code-block:: yaml
@@ -42,7 +42,7 @@ If not defined, the default units will be considered:
 
 .. option:: time_unit="<string>"
 
-  Specify the unit to be applied when extracting timing paths. Can be [ ``s`` | ``ms`` | ``us`` | ``ns`` | ``ps`` ]. When applied, the time unit will be enforced when running PTPX and extracting timing to generate reports.
+  Specify the unit to be applied when extracting timing paths. Can be [ ``s`` | ``ms`` | ``us`` | ``ns`` | ``ps`` ]. When applied, the time unit will be enforced when running Qref and extracting timing to generate reports.
 
 Technology-related Syntax
 -------------------------

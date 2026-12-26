@@ -1,7 +1,7 @@
 File Formats
 ------------
 
-PTPX widely uses YAML format for interchangable files
+Qref widely uses YAML format for interchangable files
 
 
 .. _file_formats:

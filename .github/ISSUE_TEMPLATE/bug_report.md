@@ -31,7 +31,7 @@ assignees: ''
 <!--- Uncomment relevant options --->
 >  - Enviornment: 
 <!---    - [ ] OS version: --->
-<!---    - [ ] PTPX version: --->
+<!---    - [ ] STA version: --->
 > - Version:
 <!---    - [ ] Current master --->
 <!---    - [ ] Others. If so, please specify Github commit id:  --->

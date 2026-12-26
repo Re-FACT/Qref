@@ -48,7 +48,7 @@ CURRENT_VERSION_KEYWORD = "[current_version]"
 CURRENT_FILETYPE_KEYWORD = "[current_file_type]"
 
 
-# Class of a PTPX device manager
+# Class of a Qref device manager
 class QrefDeviceManager:
     def __init__(self):
         # Internal data

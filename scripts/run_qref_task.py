@@ -863,7 +863,7 @@ if __name__ == "__main__":
     parser.add_argument(
         "--file_generation_only",
         action="store_true",
-        help="Only generate input files for QREF flow, skip running PTPX",
+        help="Only generate input files for QREF flow, skip running STA tools",
     )
     parser.add_argument(
         "-ont",
