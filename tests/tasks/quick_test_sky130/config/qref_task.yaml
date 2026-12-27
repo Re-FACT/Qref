@@ -1,0 +1,60 @@
+technology:
+  # Must be a valid corner defined in the pdk configuration file
+  corner: tt_025C_1v80
+  
+netlist:
+  root: "./netlist"
+  exclude:
+    - "fabric_netlists.v"
+    - "scc40nll_hdc40_hvt.v"
+    - "scc40nll_hdc40_lvt.v"
+    - "scc40nll_hdc40_rvt.v"
+    - "tsmc22ulp_reg256x18.v"
+  type: gl
+  on_chip_variation: false
+
+rc_parasitics:
+  root: "./spef"
+  include: false
+
+report_timing:
+  - name: module_clb_lut4 # Extract timing of from LUT input to output
+    current_design:
+      - "tile_main"
+    report_file: "../reports/ultimate/gl/[current_design]/clb_lut4_timing.rpt"
+    path:
+      from_pin:
+        - "[get_pins grid_clb_1__1_/*fle*/fle_in*]"
+      to_pin:
+        - "[get_pins grid_clb_1__1_/*fle*/*frac_logic*/frac_logic_out[1]]"
+      max_delay: 0 #
+      min_delay: 100 # [ns]
+      delay_type: "comb_max" # comb_max|comb_min|setup|hold
+      clock_group: "CLK0" # specify the clock group if delay type is setup or hold
+      nworst: 100
+      max_paths: 100
+    sdc:
+      - "sdc/tile_disable_timing.sdc"
+      - "sdc/tile_remove_xbar_disable_timing.tcl"
+      - "sdc/tile_conkt_lut2fleout.tcl"
+      - "sdc/tile_carry_disable_timing.tcl"
+  - name: module_clb_lut5 # Extract timing of from LUT input to output
+    current_design:
+      - "tile_main"
+    report_file: "../reports/ultimate/gl/[current_design]/clb_lut5_timing.rpt"
+    path:
+      from_pin: 
+        - "[get_pins grid_clb_1__1_/*fle*/fle_in*]"
+      to_pin: 
+        - "[get_pins grid_clb_1__1_/*fle*/*frac_logic*/frac_logic_out[0]]"
+      max_delay: 0 #
+      min_delay: 100 # [ns]
+      delay_type: "comb_max" # comb_max|comb_min|setup|hold
+      clock_group: "CLK0" # specify the clock group if delay type is setup or hold
+      nworst: 100
+      max_paths: 100
+    sdc:
+      - "sdc/tile_disable_timing.sdc"
+      - "sdc/tile_remove_xbar_disable_timing.tcl"
+      - "sdc/tile_conkt_lut2fleout.tcl"
+      - "sdc/tile_carry_disable_timing.tcl"
