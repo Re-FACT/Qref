@@ -6,10 +6,7 @@ netlist:
   root: "./netlist"
   exclude:
     - "fabric_netlists.v"
-    - "scc40nll_hdc40_hvt.v"
-    - "scc40nll_hdc40_lvt.v"
-    - "scc40nll_hdc40_rvt.v"
-    - "tsmc22ulp_reg256x18.v"
+    - "sky130_fd_sc_hd.v"
   type: gl
   on_chip_variation: false
 
@@ -22,7 +19,7 @@ report_timing:
     tool: opensta
     current_design:
       - "tile_main"
-    report_file: "../reports/ultimate/gl/[current_design]/clb_lut3_timing.rpt"
+    report_file: "reports/ultimate/gl/[current_design]/clb_lut3_timing.rpt"
     path:
       from_pin:
         - "[get_pins grid_clb_1__1_/*fle*/fle_in*]"
@@ -43,7 +40,7 @@ report_timing:
     tool: opensta
     current_design:
       - "tile_main"
-    report_file: "../reports/ultimate/gl/[current_design]/clb_lut4_timing.rpt"
+    report_file: "reports/ultimate/gl/[current_design]/clb_lut4_timing.rpt"
     path:
       from_pin: 
         - "[get_pins grid_clb_1__1_/*fle*/fle_in*]"

@@ -183,6 +183,7 @@ def generate_qref_report_timing_tcl_file(
     bitstream_sdc_fname,
     task_id,
     design_id,
+    sta_tool,
     no_spef,
 ):
     # Log runtime
@@ -193,6 +194,7 @@ def generate_qref_report_timing_tcl_file(
     logging.info("Writing tcl file '" + str(tcl_fname) + "'...")
 
     tcl_writer = qref_tcl_writer.QrefTclWriter()
+    tcl_writer.set_tool(sta_tool)
     tcl_writer.set_purpose_report_timing()
     tcl_writer.set_time_unit(task_mgr.time_unit())
 
@@ -542,6 +544,7 @@ def setup_job_manager_with_report_timing_tasks(
                 bitstream_sdc_fname,
                 sta_task,
                 sta_design,
+                curr_tool,
                 no_spef,
             )
             job_mgr.set_tcl_script(job_name, tcl_fpath)
