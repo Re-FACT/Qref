@@ -284,13 +284,14 @@ def generate_qref_report_timing_tcl_file(
 # Generate the tcl script for a QREF task for reporting power purpose
 #####################################################################
 def generate_qref_report_benchmark_timing_tcl_file(
-    tclfname,
+    tcl_fname,
     rootdir,
     task_mgr,
     device_mgr,
     bitstream_sdc_fname,
     sta_task,
     curr_design,
+    sta_tool,
     no_spef,
 ):
     # Log runtime
@@ -301,6 +302,7 @@ def generate_qref_report_benchmark_timing_tcl_file(
     logging.info("Writing tcl file '" + str(tcl_fname) + "'...")
 
     tcl_writer = qref_tcl_writer.QrefTclWriter()
+    tcl_writer.set_tool(sta_tool)
     tcl_writer.set_purpose_report_benchmark_timing()
     tcl_writer.set_time_unit(task_mgr.time_unit())
     # Fill data
@@ -352,13 +354,14 @@ def generate_qref_report_benchmark_timing_tcl_file(
 # Generate the tcl script for a QREF task for reporting power purpose
 #####################################################################
 def generate_qref_report_power_tcl_file(
-    tclfname,
+    tcl_fname,
     rootdir,
     task_mgr,
     device_mgr,
     bitstream_sdc_fname,
     pwr_task,
     curr_design,
+    sta_tool,
     no_spef,
 ):
     # Log runtime
@@ -369,6 +372,7 @@ def generate_qref_report_power_tcl_file(
     logging.info("Writing tcl file '" + str(tcl_fname) + "'...")
 
     tcl_writer = qref_tcl_writer.QrefTclWriter()
+    tcl_writer.set_tool(sta_tool)
     tcl_writer.set_purpose_report_power()
     tcl_writer.set_time_unit(task_mgr.time_unit())
     # Fill data
@@ -602,6 +606,7 @@ def setup_job_manager_with_report_power_tasks(
                 bitstream_sdc_fname,
                 pwr_task,
                 pwr_design,
+                curr_tool,
                 no_spef,
             )
             job_mgr.set_tcl_script(job_name, tcl_fpath)
@@ -662,6 +667,7 @@ def setup_job_manager_with_report_benchmark_timing_tasks(
                 bitstream_sdc_fname,
                 sta_task,
                 sta_design,
+                curr_tool,
                 no_spef,
             )
             job_mgr.set_tcl_script(job_name, tcl_fname)
