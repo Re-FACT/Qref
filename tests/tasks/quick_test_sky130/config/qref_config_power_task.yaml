@@ -1,0 +1,83 @@
+technology:
+  # Must be a valid corner defined in the pdk configuration file
+  corner: tt_025C_1v80
+  
+netlist:
+  root: "./netlist"
+  exclude:
+    - "fabric_netlists.v"
+    - "sky130_fd_sc_hd.v"
+  type: gl
+  on_chip_variation: false
+
+rc_parasitics:
+  root: "./spef"
+  include: false
+
+report_power:
+  - name: config_power
+    tool: opensta
+    design:
+      - "fpga_top"
+      - "tile_8__clb_id13_"
+      - "grid_clb"
+      - "grid_io_left_left"
+      - "sb_4_"
+      - "cbx_5_"
+      - "cby_6_"
+    method: average
+    variables: # Design variables that may be applied in custom SDC files
+      ptpx_reg_clk_derate: 0
+      ptpx_cg_clk_derate: 0
+    appvars: # PTPX app variables
+      power_default_toggle_rate: 0
+      power_default_static_probability: 0 
+      power_x_transition_derate_factor: 0.5
+      power_match_state_for_logic_x: 0
+    sdc: # Load before running power analysis. switching activity can be define here as well.
+      - "sdc/set_config_power_mode.tcl"
+    reports:
+      - name: power_by_cell
+        path: "reports/[current_design]/config_power_by_cell.rpt"
+        command:
+          - "report_power -instances [get_cells *] -digits 6"
+        remove_time_stamp: true
+      - name: power_by_hierarchy
+        path: "reports/[current_design]/config_power_by_hierarchy.rpt"
+        command:
+          # The report_hier_power is a custom command by Qref when initializing OpenSTA
+          - "report_hier_power -hierarchy 2 -digits 6"
+        remove_time_stamp: true
+      - name: report_units
+        path: "reports/[current_design]/units.rpt"
+        command:
+          - "report_units"
+        remove_time_stamp: true
+      - name: activity_coverage
+        path: "reports/[current_design]/report_switching_activity.average.rpt"
+        command:
+          - "report_activity_annotation"
+        remove_time_stamp: true
+      - name: activity_list_not_annotated
+        path: "reports/[current_design]/report_switching_activity.list_not_annotated.rpt"
+        command:
+          - "report_activity_annotation -report_unannotated"
+        remove_time_stamp: true
+
+power_summary:
+- name: hierarchy_power
+  histogram:
+    file: "reports/config_power/histogram/power_histo.png" # This can be applied to hierarchical power reports. 
+    data_type: "config_power" # Specify the type of power values which will be selected. Can be [ internal | switching | config_power | total ]
+    hierarchy_level: 2 # Specify the hierarchy level of the data to be considerd. Only data matching the level will be shown. Use level=0 to show all the data
+  distribution: # This is similar to a 2D plot 
+    file: "reports/config_power/histogram/power_dist.png" # This can be applied to hierarchical power reports.
+    data_type: "config_power" # Specify the type of power values which will be selected. Can be [ internal | switching | config_power | total ]
+    hierarchy_level: 2
+    axis_pattern: "tile_[x]__[y]_"
+  csv: # For CSV, just convert the power report into CSV format
+    name: "reports/config_power/csv/fpga_top_config_power.csv"
+    data_type: "config_power"
+    hierarchy_level: 2
+  power_tasks: # Define the name of power tasks in the report section. This will be where the input file comes from.
+     - "config_power.fpga_top.power_by_hierarchy" # The format is <task_name>.<design_name>.<report_name>
