@@ -129,6 +129,7 @@ POWERSUMMARY_CSV_TAG = "csv"
 POWERSUMMARY_CSV_NAME_TAG = "name"
 POWERSUMMARY_HISTOGRAM_HIERACHY_LEVEL_TAG = "hierarchy_level"
 POWERSUMMARY_DISTRIBUTION_HIERACHY_LEVEL_TAG = "hierarchy_level"
+POWERSUMMARY_DISTRIBUTION_AXIS_PATTERN_TAG = "axis_pattern"
 POWERSUMMARY_CSV_HIERACHY_LEVEL_TAG = "hierarchy_level"
 POWERSUMMARY_HISTOGRAM_HIERACHY_LEVEL_NAME_TAG = "histogram_hierarchy_level"
 POWERSUMMARY_CSV_HIERACHY_LEVEL_NAME_TAG = "csv_hierarchy_level"
@@ -461,37 +462,43 @@ class QrefTaskManager:
             f"Design index '{design_idx}' is out of range [0, {len(self.report_power_designs(task_idx))})!"
         )
 
-    def get_power_histogram_type(self, task_idx):
+    def power_summary_histogram_data_type(self, task_idx):
         histogram_type = self.__db_[POWERSUMMARY_TAG][task_idx][POWERSUMMARY_HISTOGRAM_TAG][
             POWERSUMMARY_DATA_TYPE
         ]
         return histogram_type
 
-    def get_power_histogram_type_hierachy_level(self, task_idx):
-        histogram_type_hierachy_level = self.__db_[POWERSUMMARY_TAG][task_idx][
+    def power_summary_histogram_hierarchy_level(self, task_idx):
+        histogram_type_hier_level = self.__db_[POWERSUMMARY_TAG][task_idx][
             POWERSUMMARY_HISTOGRAM_TAG
         ][POWERSUMMARY_HISTOGRAM_HIERACHY_LEVEL_TAG]
-        return histogram_type_hierachy_level
+        return histogram_type_hier_level
 
-    def get_power_distribution_type(self, task_idx):
+    def power_summary_distribution_data_type(self, task_idx):
         distribution_type = self.__db_[POWERSUMMARY_TAG][task_idx][POWERSUMMARY_DISTRIBUTION_TAG][
             POWERSUMMARY_DATA_TYPE
         ]
         return distribution_type
 
-    def get_power_distribution_type_hierachy_level(self, task_idx):
-        distribution_type_hierachy_level = self.__db_[POWERSUMMARY_TAG][task_idx][
+    def power_summary_distribution_hierarchy_level(self, task_idx):
+        distribution_type_hier_level = self.__db_[POWERSUMMARY_TAG][task_idx][
             POWERSUMMARY_DISTRIBUTION_TAG
         ][POWERSUMMARY_DISTRIBUTION_HIERACHY_LEVEL_TAG]
-        return distribution_type_hierachy_level
+        return distribution_type_hier_level
 
-    def get_power_csv_type(self, task_idx):
+    def power_summary_distribution_axis_pattern(self, task_idx):
+        axis_pattern = self.__db_[POWERSUMMARY_TAG][task_idx][POWERSUMMARY_DISTRIBUTION_TAG][
+            POWERSUMMARY_DISTRIBUTION_AXIS_PATTERN_TAG
+        ]
+        return axis_pattern
+
+    def power_summary_csv_data_type(self, task_idx):
         csv_type = self.__db_[POWERSUMMARY_TAG][task_idx][POWERSUMMARY_CSV_TAG][
             POWERSUMMARY_CSV_DATA_TYPE
         ]
         return csv_type
 
-    def get_power_csv_type_hierachy_level(self, task_idx):
+    def power_summary_csv_hierarchy_level(self, task_idx):
         csv_type_hierachy_level = self.__db_[POWERSUMMARY_TAG][task_idx][POWERSUMMARY_CSV_TAG][
             POWERSUMMARY_CSV_HIERACHY_LEVEL_TAG
         ]

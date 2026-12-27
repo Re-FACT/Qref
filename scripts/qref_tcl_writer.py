@@ -92,6 +92,131 @@ proc deep_pins { pattern } {
 }
 """
 
+# Tcl helper: PTPX-style hierarchical power report.
+OPENSTA_HIER_POWER_PROC = r"""proc report_hier_power_visit {parent depth children rows total scale digits width sort_by hide_zero} {
+  set names [dict get $children $parent]
+  if {$sort_by eq "total"} {
+    set ranked {}
+    foreach name $names { lappend ranked [list [lindex [dict get $rows $name] 3] $name] }
+    set names {}
+    foreach item [lsort -real -decreasing -index 0 $ranked] { lappend names [lindex $item 1] }
+  }
+  foreach name $names {
+    set vals [dict get $rows $name]
+    set label [lindex [split $name $::hierarchy_separator] end]
+    set label "[string repeat {  } $depth]$label"
+    set nonzero 0
+    foreach v $vals { if {$v != 0.0} { set nonzero 1 } }
+    if {!$hide_zero || $nonzero} {
+      set pct 0.0
+      if {$total != 0.0} { set pct [expr {100.0 * [lindex $vals 3] / $total}] }
+      set line [format "%-${width}s" $label]
+      foreach v $vals { append line [format "%16.*f" $digits [expr {$v * $scale}]] }
+      append line [format "%10.2f" $pct]
+      puts $line
+    }
+    if {[dict exists $children $name]} {
+      report_hier_power_visit $name [expr {$depth+1}] $children $rows $total $scale $digits $width $sort_by $hide_zero
+    }
+  }
+}
+
+proc report_hier_power {args} {
+  global hierarchy_separator
+  set levels 2
+  set digits 6
+  set unit mW
+  set sort_by none
+  set hide_zero 0
+  for {set i 0} {$i < [llength $args]} {incr i} {
+    set opt [lindex $args $i]
+    if {$opt eq "-exclude_zero"} { set hide_zero 1; continue }
+    if {$opt ni {-hierarchy -digits -unit -sort}} { error "report_hier_power: unknown option $opt" }
+    incr i
+    if {$i >= [llength $args]} { error "report_hier_power: missing value for $opt" }
+    set val [lindex $args $i]
+    switch -- $opt {
+      -hierarchy {
+        if {![string is integer -strict $val] || $val < 1} { error "-hierarchy requires a positive integer" }
+        set levels $val
+      }
+      -digits {
+        if {![string is integer -strict $val] || $val < 0} { error "-digits requires a nonnegative integer" }
+        set digits $val
+      }
+      -unit {
+        if {$val ni {W mW uW nW}} { error "-unit must be W, mW, uW or nW" }
+        set unit $val
+      }
+      -sort {
+        if {$val ni {none total}} { error "-sort must be none or total" }
+        set sort_by $val
+      }
+    }
+  }
+  set scale [dict get {W 1.0 mW 1000.0 uW 1000000.0 nW 1000000000.0} $unit]
+  set blocks {}
+  foreach inst [get_cells -quiet -hierarchical *] {
+    if {[$inst is_leaf]} { continue }
+    set name [get_full_name $inst]
+    if {[llength [split $name $hierarchy_separator]] <= $levels} { lappend blocks $inst }
+  }
+  if {[llength $blocks] == 0} { puts "No hierarchical instances found"; return }
+  # Use OpenSTA's native report and parse its four watt-valued columns.
+  # Extra precision avoids losing small values before unit conversion.
+  set tmp [file tempfile path]
+  close $tmp
+  set rc [catch {
+    report_power -instances $blocks -digits [expr {max(12, $digits+9)}] > $path
+    set f [open $path r]
+    set data [read $f]
+    close $f
+  } msg opts]
+  file delete -force $path
+  if {$rc} { return -options $opts $msg }
+  set rows {}
+  foreach line [split $data \n] {
+    if {[llength $line] < 5} { continue }
+    set vals [lrange $line 0 3]
+    set valid 1
+    foreach v $vals { if {![string is double -strict $v]} { set valid 0; break } }
+    if {!$valid} { continue }
+    set name [join [lrange $line 4 end] { }]
+    dict set rows $name $vals
+  }
+  if {[dict size $rows] == 0} { error "report_hier_power: no power rows parsed" }
+  set children [dict create {} {}]
+  set total 0.0
+  set width 24
+  dict for {name vals} $rows {
+    set parts [split $name $hierarchy_separator]
+    set parent {}
+    for {set j [expr {[llength $parts]-1}]} {$j > 0} {incr j -1} {
+      set candidate [join [lrange $parts 0 [expr {$j-1}]] $hierarchy_separator]
+      if {[dict exists $rows $candidate]} { set parent $candidate; break }
+    }
+    dict lappend children $parent $name
+    if {$parent eq ""} { set total [expr {$total + [lindex $vals 3]}] }
+    set label [lindex $parts end]
+    set width [expr {max($width, [string length $name]+2)}]
+  }
+  puts "****************************************"
+  puts "Report : Power"
+  puts "Tool   : OpenSTA"
+  puts "Power Unit: $unit"
+  puts "Hierarchy depth: $levels"
+  puts "Percentages relative to reported root instances."
+  puts "Hierarchical rows include descendant power."
+  puts "****************************************"
+  set header [format "%-${width}s%16s%16s%16s%16s%10s" Instance Internal Switching Leakage Total "% Total"]
+  set rule [string repeat - [string length $header]]
+  puts $header
+  puts $rule
+  report_hier_power_visit {} 0 $children $rows $total $scale $digits $width $sort_by $hide_zero
+  puts $rule
+}
+"""
+
 # Support tools
 TOOL_SNPS_PT = "snps_pt"
 TOOL_OPENSTA = "opensta"
@@ -608,6 +733,7 @@ class QrefTclWriter:
     def __write_opensta_procs(self, fp):
         fp.write(OPENSTA_DEEP_PINS_PROC)
         fp.write(OPENSTA_LEAF_PINS_PROC)
+        fp.write(OPENSTA_HIER_POWER_PROC)
 
     # Turn "[get_pins a/b]" into "[deep_pins {a/b}]". Queries with options, and
     # patterns without a hierarchy level, are left as they are
@@ -953,8 +1079,6 @@ class QrefTclWriter:
                     )
             # Report power
             if self.__report_type_ == REPORT_TYPE_POWER:
-                self.__write_comment_line(o_tcl_f, "Update power")
-                self.__write_update_power_line(o_tcl_f)
                 self.__write_comment_line(o_tcl_f, "Report power data to file")
                 for rpt_name in self.__report_power_files_.keys():
                     self.__write_opensta_report_power_line(
