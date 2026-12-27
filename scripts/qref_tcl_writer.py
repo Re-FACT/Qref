@@ -214,7 +214,7 @@ class QrefTclWriter:
         fp.write("read_verilog " + val + "\n")
 
     # Create a line of appvar
-    def __write_read_spef_line(self, fp, module, val, verbose=False):
+    def __write_snps_pt_read_spef_line(self, fp, module, val, verbose=False):
         cmd_line = "read_parasitics"
         cmd_line += " -keep_capacitive_coupling"
         if module:
@@ -222,6 +222,24 @@ class QrefTclWriter:
         if verbose:
             cmd_line += " --verbose"
         fp.write(cmd_line + " " + val + "\n")
+        
+    # Create the lines to read parasitics
+    def __write_opensta_read_spef_line(self, fp, module, val, verbose=False):
+        cmd_line = "read_spef -keep_capacitive_coupling"
+        if module:
+            # OpenSTA's -path takes one instance, so loop over every instance of the module
+            fp.write(f'set spef_insts [get_cells -quiet -filter "ref_name=={module}" "*/*"]\n')
+            fp.write("if { [llength $spef_insts] == 0 } {\n")
+            fp.write(f'  puts "Error: no instance of module {module} found to annotate"\n')
+            fp.write("}\n")
+            fp.write("foreach spef_inst $spef_insts {\n")
+            fp.write(f"  {cmd_line} -path [get_full_name $spef_inst] {val}\n")
+            fp.write("}\n")
+        else:
+            fp.write(f"{cmd_line} {val}\n")
+        # OpenSTA has no verbose option: list the nets left without parasitics instead
+        if verbose:
+            fp.write("report_parasitic_annotation -report_unannotated\n")
 
     # Create a line of appvar
     def __write_link_design_line(self, fp, val):
@@ -236,7 +254,7 @@ class QrefTclWriter:
         fp.write("source " + val + "\n")
 
     # Create a line of appvar
-    def __write_read_activity_line(self, fp, ftype, fname, strip_path):
+    def __write_snps_pt_read_activity_line(self, fp, ftype, fname, strip_path):
         if ftype == "saif":
             fp.write(f"read_saif {fname} -strip_path {strip_path}\n")
         elif ftype == "fsdb":
@@ -245,7 +263,7 @@ class QrefTclWriter:
             raise Exception(f"Invalid type of activity file '{ftype}'. Expect [ saif | fsdb ]!")
 
     # Create a line of report_power
-    def __write_report_power_line(self, fp, fpath, cmds, no_ts):
+    def __write_snps_pt_report_power_line(self, fp, fpath, cmds, no_ts):
         self.__write_comment_line(fp, "Create directories if not exist")
         fp.write(f"file mkdir {os.path.dirname(fpath)}\n")
         # If the keyword [current_path] appear in any command, we should not use redirect.
@@ -267,7 +285,7 @@ class QrefTclWriter:
             fp.write(f"exec /bin/sh -c \"sed -i 's/.*Date.*/--removed--/g' {fpath}\"\n")
 
     # Create a line of report_power
-    def __write_report_benchmark_timing_line(self, fp, fpath, cmds, no_ts):
+    def __write_snps_pt_report_benchmark_timing_line(self, fp, fpath, cmds, no_ts):
         self.__write_comment_line(fp, "Create directories if not exist")
         fp.write(f"file mkdir {os.path.dirname(fpath)}\n")
         # If the keyword [current_path] appear in any command, we should not use redirect.
@@ -288,7 +306,7 @@ class QrefTclWriter:
         if no_ts:
             fp.write(f"exec /bin/sh -c \"sed -i 's/.*Date.*/--removed--/g' {fpath}\"\n")
 
-    def __write_report_custom_command_line(self, fp, cmd):
+    def __write_snps_pt_report_custom_command_line(self, fp, cmd):
         self.__write_comment_line(fp, "Create directories if not exist")
         fpath = cmd["report"]
         fp.write(f"file mkdir {os.path.dirname(fpath)}\n")
@@ -304,6 +322,48 @@ class QrefTclWriter:
         fp.write("\t" + curr_cmd + "\n")
         if not file_in_cmd:
             fp.write("}\n")
+            
+    # Class methods (paste inside the same class as the PrimeTime versions; needs `import os`)
+    # Create a line to read switching activity
+    def __write_opensta_read_activity_line(self, fp, ftype, fname, strip_path):
+        readers = {"saif": "read_saif", "vcd": "read_vcd"}
+        if ftype == "fsdb":
+            raise Exception(
+                "OpenSTA cannot read FSDB. Convert the file to VCD (e.g. with fsdb2vcd) "
+                "and use type 'vcd'"
+            )
+        if ftype not in readers:
+            raise Exception(f"Invalid type of activity file '{ftype}'. Expect [ saif | vcd ]!")
+        # PrimeTime's -strip_path corresponds to OpenSTA's -scope
+        scope = f" -scope {strip_path}" if strip_path else ""
+        fp.write(f"{readers[ftype]}{scope} {fname}\n")
+
+    # Write report commands, collecting their output in fpath
+    def __write_opensta_report_block(self, fp, fpath, cmds):
+        self.__write_comment_line(fp, "Create directories if not exist")
+        if os.path.dirname(fpath):
+            fp.write(f"file mkdir {os.path.dirname(fpath)}\n")
+        # If the keyword [current_path] appears in any command, the commands write the file themselves
+        file_in_cmd = any(self.__CURRENT_PATH_KEYWORD_ in cmd for cmd in cmds)
+        # OpenSTA has no 'redirect' block: log_begin/log_end copies all output to a file
+        if not file_in_cmd:
+            fp.write(f"log_begin {fpath}\n")
+        for cmd in cmds:
+            fp.write(cmd.replace(self.__CURRENT_PATH_KEYWORD_, fpath) + "\n")
+        if not file_in_cmd:
+            fp.write("log_end\n")
+
+    # Create a line of report_power
+    # no_ts is unused: OpenSTA reports have no date line to remove
+    def __write_opensta_report_power_line(self, fp, fpath, cmds, no_ts):
+        self.__write_opensta_report_block(fp, fpath, cmds)
+
+    # Create a line of benchmark timing report
+    def __write_opensta_report_benchmark_timing_line(self, fp, fpath, cmds, no_ts):
+        self.__write_opensta_report_block(fp, fpath, cmds)
+
+    def __write_opensta_report_custom_command_line(self, fp, cmd):
+        self.__write_opensta_report_block(fp, cmd["report"], [cmd["command"]])
 
     # Extract the variable name from a string. For example, variable ${a} -> a
     def __extract_tcl_var_name(self, var):
@@ -703,7 +763,7 @@ class QrefTclWriter:
             self.__write_comment_line(o_tcl_f, "Read RC parasitic files")
             for var in self.__spefs_:
                 f_idx = self.__spefs_.index(var)
-                self.__write_read_spef_line(o_tcl_f, self.__spef_modules_[f_idx], var)
+                self.__write_snps_pt_read_spef_line(o_tcl_f, self.__spef_modules_[f_idx], var)
 
             # Read sdc
             self.__write_comment_line(o_tcl_f, "Read SDC files")
@@ -718,7 +778,7 @@ class QrefTclWriter:
             if self.__report_type_ == REPORT_TYPE_POWER:
                 self.__write_comment_line(o_tcl_f, "Read activity files")
                 if len(self.__activities_):
-                    self.__write_read_activity_line(
+                    self.__write_snps_pt_read_activity_line(
                         o_tcl_f,
                         self.__activities_["ftype"],
                         self.__activities_["fname"],
@@ -730,7 +790,7 @@ class QrefTclWriter:
                 self.__write_update_power_line(o_tcl_f)
                 self.__write_comment_line(o_tcl_f, "Report power data to file")
                 for rpt_name in self.__report_power_files_.keys():
-                    self.__write_report_power_line(
+                    self.__write_snps_pt_report_power_line(
                         o_tcl_f,
                         self.__report_power_files_[rpt_name][0],
                         self.__report_power_files_[rpt_name][1],
@@ -742,7 +802,7 @@ class QrefTclWriter:
                 self.__write_comment_line(o_tcl_f, "Update timing")
                 self.__write_update_timing_line(o_tcl_f)
                 self.__write_comment_line(o_tcl_f, "Report benchmark timing data to file")
-                for rpt_name in self.__report_benchmark_timing_files_.keys():
+                for rpt_name in self.__report_snps_pt_benchmark_timing_files_.keys():
                     self.__write_report_benchmark_timing_line(
                         o_tcl_f,
                         self.__report_benchmark_timing_files_[rpt_name][0],
@@ -804,7 +864,7 @@ class QrefTclWriter:
             self.__write_comment_line(o_tcl_f, "Read RC parasitic files")
             for var in self.__spefs_:
                 f_idx = self.__spefs_.index(var)
-                self.__write_read_spef_line(o_tcl_f, self.__spef_modules_[f_idx], var)
+                self.__write_opensta_read_spef_line(o_tcl_f, self.__spef_modules_[f_idx], var)
 
             # Read sdc
             self.__write_comment_line(o_tcl_f, "Read SDC files")
@@ -819,7 +879,7 @@ class QrefTclWriter:
             if self.__report_type_ == REPORT_TYPE_POWER:
                 self.__write_comment_line(o_tcl_f, "Read activity files")
                 if len(self.__activities_):
-                    self.__write_read_activity_line(
+                    self.__write_opensta_read_activity_line(
                         o_tcl_f,
                         self.__activities_["ftype"],
                         self.__activities_["fname"],
@@ -831,7 +891,7 @@ class QrefTclWriter:
                 self.__write_update_power_line(o_tcl_f)
                 self.__write_comment_line(o_tcl_f, "Report power data to file")
                 for rpt_name in self.__report_power_files_.keys():
-                    self.__write_report_power_line(
+                    self.__write_opensta_report_power_line(
                         o_tcl_f,
                         self.__report_power_files_[rpt_name][0],
                         self.__report_power_files_[rpt_name][1],
@@ -844,7 +904,7 @@ class QrefTclWriter:
                 self.__write_update_timing_line(o_tcl_f)
                 self.__write_comment_line(o_tcl_f, "Report benchmark timing data to file")
                 for rpt_name in self.__report_benchmark_timing_files_.keys():
-                    self.__write_report_benchmark_timing_line(
+                    self.__write_opensta_report_benchmark_timing_line(
                         o_tcl_f,
                         self.__report_benchmark_timing_files_[rpt_name][0],
                         self.__report_benchmark_timing_files_[rpt_name][1],
