@@ -92,6 +92,48 @@ proc deep_pins { pattern } {
 }
 """
 
+# Tcl helper: report aggregate power for hierarchical blocks up to a given depth.
+# The top-level design is depth 0; its direct instances are depth 1.
+OPENSTA_HIER_POWER_PROC = r"""proc report_hier_power {args} {
+  global hierarchy_separator
+  set levels 2
+  set digits 6
+  for {set i 0} {$i < [llength $args]} {incr i} {
+    set opt [lindex $args $i]
+    if {$opt ni {-hierarchy -digits}} {
+      error "report_hier_power: unknown option $opt; use -hierarchy N -digits N"
+    }
+    incr i
+    if {$i >= [llength $args]} {
+      error "report_hier_power: missing value for $opt"
+    }
+    set val [lindex $args $i]
+    if {![string is integer -strict $val]} {
+      error "report_hier_power: $opt requires an integer"
+    }
+    if {$opt eq "-hierarchy"} {
+      if {$val < 1} { error "report_hier_power: -hierarchy must be positive" }
+      set levels $val
+    } else {
+      if {$val < 0} { error "report_hier_power: -digits must be nonnegative" }
+      set digits $val
+    }
+  }
+  set blocks {}
+  foreach inst [get_cells -quiet -hierarchical *] {
+    if { [$inst is_leaf] } { continue }
+    set name [get_full_name $inst]
+    set depth [llength [split $name $hierarchy_separator]]
+    if { $depth <= $levels } { lappend blocks $inst }
+  }
+  if { [llength $blocks] == 0 } {
+    puts "No hierarchical instances found up to depth $levels"
+    return
+  }
+  report_power -instances $blocks -digits $digits
+}
+"""
+
 # Support tools
 TOOL_SNPS_PT = "snps_pt"
 TOOL_OPENSTA = "opensta"
@@ -608,6 +650,7 @@ class QrefTclWriter:
     def __write_opensta_procs(self, fp):
         fp.write(OPENSTA_DEEP_PINS_PROC)
         fp.write(OPENSTA_LEAF_PINS_PROC)
+        fp.write(OPENSTA_HIER_POWER_PROC)
 
     # Turn "[get_pins a/b]" into "[deep_pins {a/b}]". Queries with options, and
     # patterns without a hierarchy level, are left as they are
