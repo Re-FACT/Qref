@@ -15,6 +15,38 @@ PATH_SPEC_FALL = "fall"
 PATH_SPEC_DEFAULT = "both"
 PATH_SPEC_MAP = {PATH_SPEC_RISE: "rise_", PATH_SPEC_FALL: "fall_", PATH_SPEC_DEFAULT: ""}
 
+# Module-level constants (place next to FROM_PIN_GROUP, PATH_SPEC_MAP, etc.)
+
+# OpenSTA counterpart of the PrimeTime detailed report options
+OPENSTA_DETAILED_REPORT_OPTS = (
+    " -fields {net input_pin capacitance slew} -digits 6 -no_line_splits"
+)
+
+# Tcl helper: map a hierarchical pin to the leaf pins connected to it inside its instance
+OPENSTA_LEAF_PINS_PROC = r"""proc inner_leaf_pins { pins } {
+  set result {}
+  foreach pin $pins {
+    if { ![$pin is_hierarchical] } {
+      lappend result $pin
+      continue
+    }
+    set role [expr {[get_property $pin direction] eq "output" ? "driver" : "load"}]
+    set prefix "[get_full_name [$pin instance]]/"
+    set iter [$pin connected_pin_iterator]
+    while { [$iter has_next] } {
+      set other [$iter next]
+      if { ![$other is_hierarchical] && [$other is_$role]
+           && [string first $prefix [get_full_name $other]] == 0 } {
+        lappend result $other
+      }
+    }
+    $iter finish
+  }
+  return $result
+}
+"""
+
+
 # Support tools
 TOOL_SNPS_PT = "snps_pt"
 TOOL_OPENSTA = "opensta"
@@ -211,16 +243,6 @@ class QrefTclWriter:
             fp.write(f"read_fsdb {fname} -strip_path {strip_path}\n")
         else:
             raise Exception(f"Invalid type of activity file '{ftype}'. Expect [ saif | fsdb ]!")
-
-    # Create a line of report_area
-    def __write_report_area_line(self, fp, rptf, remove_time_stamp):
-        fp.write("file mkdir " + os.path.dirname(rptf) + "\n")
-        fp.write('redirect -file "' + rptf + '" {\n')
-        fp.write("\t" + "report_reference -nosplit" + "\n")
-        fp.write("}\n")
-        # Remove time stamp by default
-        if remove_time_stamp:
-            fp.write(f"exec /bin/sh -c \"sed -i 's/.*Date.*/--removed--/g' {rptf}\"\n")
 
     # Create a line of report_power
     def __write_report_power_line(self, fp, fpath, cmds, no_ts):
@@ -476,6 +498,137 @@ class QrefTclWriter:
         if remove_time_stamp:
             fp.write(f"exec /bin/sh -c \"sed -i 's/.*Date.*/--removed--/g' {rptf}\"\n")
 
+    # Build a get_pins command. Brackets of bus indices are escaped so that
+    # Tcl does not execute them as commands
+    def __opensta_get_pins(self, pin):
+        if not pin.startswith("{"):
+            pin = re.sub(r"(?<!\\)([\[\]])", r"\\\1", pin)
+        return f"[get_pins {pin}]"
+
+    # Expand one user-defined pin into a list of Tcl object queries
+    def __opensta_pin_queries(self, pin):
+        if pin.startswith(("[get_pins", "[get_ports", "[get_clocks")):
+            return [pin]
+        if self.__tcl_pin_contain_ranged_index(pin):
+            pin_name = self.__tcl_pin_name(pin)
+            return [
+                self.__opensta_get_pins(f"{pin_name}[{ipin}]")
+                for ipin in self.__tcl_pin_range(pin)
+            ]
+        return [self.__opensta_get_pins(pin)]
+
+    # Create the OpenSTA commands to report one timing path specification
+    def __write_opensta_report_timing_line(
+        self,
+        fp,
+        rptf,
+        from_pin,
+        to_pin,
+        thru_pin,
+        from_edge,
+        to_edge,
+        max_delay,
+        min_delay,
+        delay_type,
+        clock_group,
+        nworst,
+        max_paths,
+        show_detailed_report,
+        remove_time_stamp,  # Unused: OpenSTA reports have no date line to remove
+    ):
+        # Validate inputs before writing anything
+        if from_edge not in PATH_SPEC_MAP:
+            raise Exception(
+                f"Invalid from_edge '{from_edge}' defined! Expect one of {PATH_SPEC_MAP.keys()}"
+            )
+        if to_edge not in PATH_SPEC_MAP:
+            raise Exception(
+                f"Invalid to_edge '{to_edge}' defined! Expect one of {PATH_SPEC_MAP.keys()}"
+            )
+        is_clocked = delay_type in ("setup", "hold", "clk2q")
+        if is_clocked and not clock_group:
+            raise Exception(
+                "Clock group must be specified when setup/hold time analysis is requested!"
+            )
+
+        fp.write(OPENSTA_LEAF_PINS_PROC)
+        required_groups = []
+
+        # from_pin and to_pin entries are Tcl queries such as "[get_pins ...]".
+        # Pins are mapped to leaf pins; ports and clocks are used as they are
+        for points, group in ((from_pin, FROM_PIN_GROUP), (to_pin, TO_PIN_GROUP)):
+            group_var = self.__extract_tcl_var_name(group)
+            fp.write(f"set {group_var} {{}}\n")
+            for query in points:
+                if query.startswith("[get_pins"):
+                    query = f"[inner_leaf_pins {query}]"
+                fp.write(f"set {group_var} [concat {group} {query}]\n")
+            if points:
+                required_groups.append(group)
+
+        # Through points may be hierarchical pins. Each entry is a separate -through group
+        thru_pin_groups = []
+        for group_idx, curr_pin in enumerate(thru_pin):
+            group_var = self.__through_pin_group_var_name(THROUGH_PIN_GROUP_VAR, group_idx)
+            group = self.__tcl_var(group_var)
+            fp.write(f"set {group_var} {{}}\n")
+            for query in self.__opensta_pin_queries(curr_pin):
+                fp.write(f"set {group_var} [concat {group} {query}]\n")
+            thru_pin_groups.append(group)
+            required_groups.append(group)
+
+        # An empty group must not silently widen or drop the report
+        indent = ""
+        if required_groups:
+            cond = " || ".join(f"[llength {group}] == 0" for group in required_groups)
+            fp.write(f"if {{ {cond} }} {{\n")
+            fp.write(f'  puts "Error: no pins found for timing report {rptf}"\n')
+            fp.write("} else {\n")
+            indent = "  "
+
+        endpoints = ""
+        if from_pin:
+            endpoints += f" -from {FROM_PIN_GROUP}"
+        if to_pin:
+            endpoints += f" -to {TO_PIN_GROUP}"
+        if endpoints:
+            if max_delay >= 0:
+                fp.write(f"{indent}set_max_delay {max_delay}{endpoints}\n")
+            if min_delay >= 0:
+                fp.write(f"{indent}set_min_delay {min_delay}{endpoints}\n")
+
+        cmd = "report_checks"
+        if from_pin:
+            cmd += f" -{PATH_SPEC_MAP[from_edge]}from {FROM_PIN_GROUP}"
+        if to_pin:
+            cmd += f" -{PATH_SPEC_MAP[to_edge]}to {TO_PIN_GROUP}"
+        # OpenSTA has no -start_end_type: restrict clk2q by its start and end points
+        if delay_type == "clk2q":
+            if not from_pin:
+                cmd += " -from [all_registers -clock_pins]"
+            if not to_pin:
+                cmd += " -to [all_outputs]"
+        for group in thru_pin_groups:
+            cmd += f" -through {group}"
+        if delay_type in ("comb_max", "setup", "clk2q"):
+            cmd += " -path_delay max"
+        elif delay_type in ("comb_min", "hold"):
+            cmd += " -path_delay min"
+        if is_clocked:
+            cmd += f" -path_group {clock_group}"
+        # nworst: paths per endpoint. max_paths: paths per path group
+        cmd += f" -endpoint_path_count {nworst} -group_path_count {max_paths}"
+        cmd += " -format full_clock_expanded"
+        if show_detailed_report:
+            cmd += OPENSTA_DETAILED_REPORT_OPTS
+
+        rpt_dir = os.path.dirname(rptf)
+        if rpt_dir:
+            fp.write(f'{indent}file mkdir "{rpt_dir}"\n')
+        fp.write(f'{indent}{cmd} > "{rptf}"\n')
+        if indent:
+            fp.write("}\n")
+
     # Create a line of appvar
     def __write_search_path_line(self, fp):
         search_path_val = "*"
@@ -726,7 +879,7 @@ class QrefTclWriter:
 
             # Save session
             if self.__session_name_:
-                self.__write_save_session(o_tcl_f, self.__session_name_)
+                logging.info(f"Session is not supported by OpenSTA. Save session is dropped")
             # Finish
             self.__write_exit_line(o_tcl_f)
 
