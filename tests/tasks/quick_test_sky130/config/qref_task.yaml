@@ -18,7 +18,10 @@ report_timing:
   - name: module_clb_lut3 # Extract timing of from LUT input to output
     tool: opensta
     current_design:
-      - "tile_main"
+      - "tile_8__clb_id13_"
+      - "tile_9__clb_id14_"
+      - "tile_12__clb_id15_"
+      - "tile_13__clb_id16_"
     report_file: "reports/ultimate/gl/[current_design]/clb_lut3_timing.rpt"
     path:
       from_pin:
@@ -39,7 +42,10 @@ report_timing:
   - name: module_clb_lut4 # Extract timing of from LUT input to output
     tool: opensta
     current_design:
-      - "tile_main"
+      - "tile_8__clb_id13_"
+      - "tile_9__clb_id14_"
+      - "tile_12__clb_id15_"
+      - "tile_13__clb_id16_"
     report_file: "reports/ultimate/gl/[current_design]/clb_lut4_timing.rpt"
     path:
       from_pin: 
