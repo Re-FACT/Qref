@@ -64,7 +64,7 @@ else
 	$(SUDO) apt-get update && DEBIAN_FRONTEND=noninteractive $(SUDO) apt-get install -y --no-install-recommends \
 		ca-certificates build-essential cmake git \
 		autoconf automake libtool \
-		tcl-dev swig bison flex \
+		tcl-dev swig bison flex libfl-dev \
 		libeigen3-dev zlib1g-dev libfmt-dev
 endif
 
