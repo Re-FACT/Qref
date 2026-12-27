@@ -7,7 +7,6 @@ import matplotlib.pyplot as plt
 TREPORT_PARSER_OPTION_ALLOW_UNCONSTRAINED_PATH = "allow_unconstrained_path"
 
 
-
 # Class of a QREF timing report manager
 class QrefTimingReportManager:
     def __init__(self):
@@ -72,7 +71,6 @@ class QrefTimingReportManager:
         self.__qref_timing_report_parser_options_[task_idx][
             TREPORT_PARSER_OPTION_ALLOW_UNCONSTRAINED_PATH
         ] = val
-
 
     # Parse the timing reports under a defined taskpattern = re.compile(r'leak\s*power', re.IGNORECASE)
     def __parse_timing_report__(self, task_idx, design_name, rpt_file):

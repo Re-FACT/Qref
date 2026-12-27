@@ -6,6 +6,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.ticker import MaxNLocator
 
+
 # Class of a QREF power report manager
 class QrefPowerReportManager:
     # Constants
@@ -211,7 +212,12 @@ class QrefPowerReportManager:
         logging.info(f"Done")
 
     def write_power_histogram(
-        self, task_idx, sum_file, plot_title, histogram_type, histogram_type_hierachy_level,
+        self,
+        task_idx,
+        sum_file,
+        plot_title,
+        histogram_type,
+        histogram_type_hierachy_level,
         histogram_data_matching_pattern="*",
     ):
         column, _ = self.__find_column__(histogram_type)
@@ -257,7 +263,11 @@ class QrefPowerReportManager:
         return re.compile(regex)
 
     def write_power_distribution(
-        self, task_idx, sum_file, distribution_type, distribution_type_hierachy_level,
+        self,
+        task_idx,
+        sum_file,
+        distribution_type,
+        distribution_type_hierachy_level,
         axis_pattern=DEFAULT_AXIS_PATTERN,
     ):
         column, _ = self.__find_column__(distribution_type)

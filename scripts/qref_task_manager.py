@@ -487,9 +487,9 @@ class QrefTaskManager:
         return distribution_type_hier_level
 
     def power_summary_distribution_axis_pattern(self, task_idx):
-        axis_pattern= self.__db_[POWERSUMMARY_TAG][task_idx][
-            POWERSUMMARY_DISTRIBUTION_TAG
-        ][POWERSUMMARY_DISTRIBUTION_AXIS_PATTERN_TAG]
+        axis_pattern = self.__db_[POWERSUMMARY_TAG][task_idx][POWERSUMMARY_DISTRIBUTION_TAG][
+            POWERSUMMARY_DISTRIBUTION_AXIS_PATTERN_TAG
+        ]
         return axis_pattern
 
     def power_summary_csv_data_type(self, task_idx):

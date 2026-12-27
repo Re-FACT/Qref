@@ -810,9 +810,7 @@ def report_power_summary_tasks(rpt_mgr, task_mgr):
         rpt_mgr.parse_power_reports_by_task(task_id)
         if task_mgr.power_summary_histogram(task_id):
             histo_type = task_mgr.power_summary_histogram_data_type(task_id)
-            histo_hier_level = task_mgr.power_summary_histogram_hierarchy_level(
-                task_id
-            )
+            histo_hier_level = task_mgr.power_summary_histogram_hierarchy_level(task_id)
             rpt_mgr.write_power_histogram(
                 task_id,
                 task_mgr.power_summary_histogram(task_id),
@@ -828,9 +826,7 @@ def report_power_summary_tasks(rpt_mgr, task_mgr):
                 task_id, task_mgr.power_summary_csv(task_id), csv_type, csv_hier_level
             )
         if task_mgr.power_summary_distribution(task_id):
-            distr_hier_level = task_mgr.power_summary_distribution_hierarchy_level(
-                task_id
-            )
+            distr_hier_level = task_mgr.power_summary_distribution_hierarchy_level(task_id)
             distr_type = task_mgr.power_summary_distribution_data_type(task_id)
             rpt_mgr.write_power_distribution(
                 task_id,
