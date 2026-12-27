@@ -928,6 +928,7 @@ if __name__ == "__main__":
     # Read tool configuration
     tool_mgr = qref_tool_manager.QrefToolManager()
     tool_mgr.load(args.tool_config)
+    tool_mgr.add_replace_keyword(QrefToolManager.ROOT_PATH_KEYWORD, os.path.abspath(args.root_directory))
 
     # Read device data by
     device_mgr = qref_device_manager.QrefDeviceManager()
