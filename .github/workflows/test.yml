@@ -74,3 +74,4 @@ jobs:
           make generate_script_only
           make clean
           make report_fpga_timing
+          make generate_timing_summary
