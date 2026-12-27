@@ -20,9 +20,7 @@ PATH_SPEC_MAP = {PATH_SPEC_RISE: "rise_", PATH_SPEC_FALL: "fall_", PATH_SPEC_DEF
 # Module-level constants (place next to FROM_PIN_GROUP, PATH_SPEC_MAP, etc.)
 
 # OpenSTA counterpart of the PrimeTime detailed report options
-OPENSTA_DETAILED_REPORT_OPTS = (
-    " -fields {net input_pin capacitance slew} -digits 6 -no_line_splits"
-)
+OPENSTA_DETAILED_REPORT_OPTS = " -fields {net input_pin capacitance slew} -digits 6 -no_line_splits"
 
 # PrimeTime-style columns: Point, Fanout, Cap, Trans, Incr, Path
 # The Point width must exceed the longest name, or that line's columns shift
@@ -98,6 +96,7 @@ proc deep_pins { pattern } {
 TOOL_SNPS_PT = "snps_pt"
 TOOL_OPENSTA = "opensta"
 SUPPORTED_TOOLS = [TOOL_OPENSTA, TOOL_SNPS_PT]
+
 
 # Class of A general purpose QREF Tcl writer
 class QrefTclWriter:
@@ -269,7 +268,7 @@ class QrefTclWriter:
         if verbose:
             cmd_line += " --verbose"
         fp.write(cmd_line + " " + val + "\n")
-        
+
     # Create the lines to read parasitics
     def __write_opensta_read_spef_line(self, fp, module, val, verbose=False):
         cmd_line = "read_spef -keep_capacitive_coupling"
@@ -369,7 +368,7 @@ class QrefTclWriter:
         fp.write("\t" + curr_cmd + "\n")
         if not file_in_cmd:
             fp.write("}\n")
-            
+
     # Class methods (paste inside the same class as the PrimeTime versions; needs `import os`)
     # Create a line to read switching activity
     def __write_opensta_read_activity_line(self, fp, ftype, fname, strip_path):
@@ -634,8 +633,7 @@ class QrefTclWriter:
         if self.__tcl_pin_contain_ranged_index(pin):
             pin_name = self.__tcl_pin_name(pin)
             return [
-                self.__opensta_get_pins(f"{pin_name}[{ipin}]")
-                for ipin in self.__tcl_pin_range(pin)
+                self.__opensta_get_pins(f"{pin_name}[{ipin}]") for ipin in self.__tcl_pin_range(pin)
             ]
         return [self.__opensta_get_pins(pin)]
 
@@ -754,7 +752,6 @@ class QrefTclWriter:
         fp.write(indent + r"exec sed -i -e {s| \^$| r|} -e {s| v$| f|} " + f'"{rptf}"\n')
         if indent:
             fp.write("}\n")
-
 
     # Create a line of appvar
     def __write_search_path_line(self, fp):
@@ -909,7 +906,7 @@ class QrefTclWriter:
             # Finish
             self.__write_exit_line(o_tcl_f)
 
-   # Write content to a file
+    # Write content to a file
     def __write_for_opensta(self, fname):
         with open(fname, "w") as o_tcl_f:
             # Include utility functions
@@ -1011,7 +1008,6 @@ class QrefTclWriter:
                 logging.info(f"Session is not supported by OpenSTA. Save session is dropped")
             # Finish
             self.__write_exit_line(o_tcl_f)
-
 
     # Write content to a file
     def write(self, fname):

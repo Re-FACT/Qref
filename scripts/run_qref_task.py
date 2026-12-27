@@ -564,6 +564,7 @@ def setup_job_manager_with_report_timing_tasks(
 
     return num_errors
 
+
 def setup_job_manager_with_report_power_tasks(
     root_dir, task_mgr, device_mgr, tool_mgr, job_mgr, rpt_dir, no_spef
 ):
@@ -618,6 +619,7 @@ def setup_job_manager_with_report_power_tasks(
                 rpt_dir.append(task_mgr.report_power_report_path(pwr_task, pwr_design, rpt_idx))
 
     return num_errors
+
 
 def setup_job_manager_with_report_benchmark_timing_tasks(
     root_dir, task_mgr, device_mgr, tool_mgr, job_mgr, rpt_dir, no_spef
@@ -679,6 +681,7 @@ def setup_job_manager_with_report_benchmark_timing_tasks(
                 )
 
     return num_errors
+
 
 def report_timing_summary_tasks(rpt_mgr, task_mgr):
     logging.info(f"Generating Qref timing report summary...")
@@ -928,7 +931,9 @@ if __name__ == "__main__":
     # Read tool configuration
     tool_mgr = qref_tool_manager.QrefToolManager()
     tool_mgr.load(args.tool_config)
-    tool_mgr.add_replace_keyword(qref_tool_manager.ROOT_PATH_KEYWORD, os.path.abspath(args.root_directory))
+    tool_mgr.add_replace_keyword(
+        qref_tool_manager.ROOT_PATH_KEYWORD, os.path.abspath(args.root_directory)
+    )
 
     # Read device data by
     device_mgr = qref_device_manager.QrefDeviceManager()

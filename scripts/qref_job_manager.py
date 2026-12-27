@@ -237,7 +237,6 @@ class QrefJobManager:
         logging.info("Checking Qref OpenSTA log file took " + str(time_diff))
         return num_errors
 
-
     # Run all QREF jobs with a given maximum number of jobs in parallel
     def run_qref_all(self, max_num_jobs, check_log):
         thread_sema = threading.BoundedSemaphore(value=max_num_jobs)

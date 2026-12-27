@@ -329,6 +329,7 @@ class QrefTaskManager:
     def spef_root(self):
         self.__check_valid()
         return self.__db_[RCPARASITICS_TAG][RCPARASITICS_ROOT_TAG]
+
     # Get the report power tasks
     def report_power_tasks(self):
         self.__check_valid()
