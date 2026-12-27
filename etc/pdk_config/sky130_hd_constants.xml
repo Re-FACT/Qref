@@ -27,4 +27,14 @@
       <file tag="tt_100C_1v80">sky130_fd_sc_hd/lib/sky130_fd_sc_hd__tt_100C_1v80.lib</file>
     </sclib>
   </sclibs>
+  <corner_map>
+    <corner name="tt_025C_1v80">
+      <sclib>tt_025C_1v80</sclib>
+      <rc>cn_25c</rc>
+    </corner>
+  </corner_map>
+  <design>
+    <testbench_module_postfix>_top_formal_verification</testbench_module_postfix>
+    <dut_module_postfix>U0_formal_verification</dut_module_postfix>
+  </design>
 </pdk>

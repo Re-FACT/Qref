@@ -121,38 +121,26 @@ class QrefDeviceManager:
         return self.__corner_map_[corner][CORNERMAP_RC_TAG]
 
     # Infer a list of the file names representing standard cell library
-    def standard_cell_libs(self, root_dir, pvt_corner, config_root):
+    def standard_cell_libs(self, pvt_corner):
         self.__check_valid()
         root_abspath = os.path.abspath(self.__pdk_root_)
-        if root_dir:
-            root_abspath = os.path.abspath(root_dir)
-        config_root_abspath = os.path.abspath(config_root)
         sc_libs = []
         for ilib in range(len(self.__sclib_names_)):
             if pvt_corner != self.__sclib_tags_[ilib]:
                 continue
-            if self.__sclib_files_use_config_root_[ilib]:
-                sc_libs.append(os.path.join(config_root_abspath, self.__sclib_files_[ilib]))
-            else:
-                sc_libs.append(os.path.join(root_abspath, self.__sclib_files_[ilib]))
+            sc_libs.append(os.path.join(root_abspath, self.__sclib_files_[ilib]))
         return sc_libs
 
     # Get the file name representing standard cell library with a given tag
-    def find_standard_cell_library_by_tag(self, root_dir, pvt_corner, sc_lib_tag, config_root):
+    def find_standard_cell_library_by_tag(self, pvt_corner, sc_lib_tag):
         self.__check_valid()
         root_abspath = os.path.abspath(self.__pdk_root_)
-        config_root_abspath = os.path.abspath(config_root)
-        if root_dir:
-            root_abspath = os.path.abspath(root_dir)
         for ilib in range(len(self.__sclib_names_)):
             if sc_lib_tag != self.__sclib_names_[ilib]:
                 continue
             if pvt_corner != self.__sclib_tags_[ilib]:
                 continue
-            if self.__sclib_files_use_config_root_[ilib]:
-                return os.path.join(config_root_abspath, self.__sclib_files_[ilib])
-            else:
-                return os.path.join(root_abspath, self.__sclib_files_[ilib])
+            return os.path.join(root_abspath, self.__sclib_files_[ilib])
         return ""
 
     # Infer a list of the file names representing standard cell library
@@ -178,75 +166,6 @@ class QrefDeviceManager:
 
     def is_valid(self):
         return not (self.__is_dirty_)
-
-    # Load data from yaml file
-    def __load_from_yaml(self, yaml_filename):
-        yaml_db = {}
-        with open(yaml_filename, "r") as stream:
-            try:
-                yaml_db = yaml.load(stream, Loader=yaml.FullLoader)
-            except yaml.YAMLError as exc:
-                logging.error(exc)
-        # Parse db
-        self.__pdk_root_ = yaml_db[PDK_TAG][PDK_ROOT_TAG]
-        # For each sclibs
-        self.__sclib_names_ = []
-        self.__sclib_tags_ = []
-        self.__sclib_files_ = []
-        self.__sclib_files_use_config_root_ = []
-        pdk_home = yaml_db[PDK_TAG][PDK_HOME_TAG]
-        pdk_nldm_root = yaml_db[PDK_TAG][PDK_NLDM_TAG][PDK_NLDM_ROOT_TAG]
-        for sc_lib in yaml_db[SCLIB_TAG].keys():
-            # Filter out sc_lib that does not support the selected pvt_corner
-            template_name = yaml_db[SCLIB_TAG][sc_lib][SCLIB_PATH_TAG]
-            if (
-                template_name
-                not in yaml_db[PDK_TAG][PDK_NLDM_TAG][PDK_NLDM_PATHTEMPLATES_TAG].keys()
-            ):
-                raise Exception(
-                    f"Template '{template_name}' given at '{sc_lib}' of sc_lib section is not a valid one under the path templates '{template_name}' of ndlm section"
-                )
-            sc_lib_fname = yaml_db[PDK_TAG][PDK_NLDM_TAG][PDK_NLDM_PATHTEMPLATES_TAG][template_name]
-            for pvt_corner in self.__sc_lib_require_corner(yaml_db, sc_lib):
-                sc_lib_fname = self.__replace_pdk_reserved_words(yaml_db, sc_lib_fname, pvt_corner)
-                sc_lib_fname = self.__replace_sclib_local_vars(yaml_db, sc_lib_fname, sc_lib)
-                sc_lib_full_path = os.path.join(pdk_home, pdk_nldm_root, sc_lib_fname)
-                self.__sclib_names_.append(sc_lib)
-                self.__sclib_tags_.append(pvt_corner)
-                self.__sclib_files_.append(sc_lib_full_path)
-                self.__sclib_files_use_config_root_.append(False)
-        # BRAM libs
-        for i_iplib in range(len(yaml_db[IP_TAG])):
-            iplib_name = yaml_db[IP_TAG][i_iplib][IP_NAME_TAG]
-            iplib_root = yaml_db[IP_TAG][i_iplib][IP_ROOT_TAG]
-            ip_home_path = yaml_db[IP_TAG][i_iplib][IP_HOME_TAG]
-            for pvt_corner in yaml_db[CORNERNAMES_TAG].keys():
-                bram_lib_name = (
-                    yaml_db[IP_TAG][i_iplib][IP_BRAM_TAG]
-                    + yaml_db[CORNERNAMES_TAG][pvt_corner][CORNERNAMES_BRAM_TAG]
-                    + NLDM_FILE_POSTFIX
-                )
-                bram_lib_fpath = os.path.join(ip_home_path, bram_lib_name)
-                self.__iplib_names_.append(iplib_name)
-                self.__iplib_root_.append(iplib_root)
-                self.__iplib_tags_.append(pvt_corner)
-                self.__iplib_files_.append(bram_lib_fpath)
-        # RC tags
-        self.__corner_map_ = {}
-        for curr_corner in yaml_db[CORNERNAMES_TAG].keys():
-            self.__corner_map_[curr_corner] = {}
-            self.__corner_map_[curr_corner][CORNERMAP_SCLIB_TAG] = yaml_db[CORNERNAMES_TAG][
-                curr_corner
-            ][CORNERNAMES_PVT_TAG]
-            self.__corner_map_[curr_corner][CORNERMAP_RC_TAG] = yaml_db[CORNERNAMES_TAG][
-                curr_corner
-            ][CORNERNAMES_RC_TAG]
-            self.__corner_map_[curr_corner][CORNERMAP_BRAM_TAG] = yaml_db[CORNERNAMES_TAG][
-                curr_corner
-            ][CORNERNAMES_BRAM_TAG]
-        # Design naming rules
-        self.__tb_module_postfix_ = yaml_db[DESIGN_TAG][DESIGN_TESTBENCHMODULEPOSTFIX_TAG]
-        self.__dut_module_postfix_ = yaml_db[DESIGN_TAG][DESIGN_DUTMODULEPOSTFIX_TAG]
 
     def __get_xml_single_node(self, parent_node, node_name):
         xml_nodes = []
@@ -346,10 +265,8 @@ class QrefDeviceManager:
     def load(self, fname):
         if fname.endswith(".xml"):
             self.__load_from_xml(fname)
-        elif fname.endswith(".yaml") or fname.endswith(".yml"):
-            self.__load_from_yaml(fname)
         else:
-            raise Exception("Invalid file format. Support only YAML and XML file")
+            raise Exception("Invalid file format. Support only XML file")
         # TODO: May need a validator before flip the flag!
         self.__is_dirty_ = False
 

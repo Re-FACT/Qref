@@ -81,7 +81,7 @@ def generate_qref_tcl_common_part(
     # Add db one by one
     selected_corner = task_mgr.corner()
     sclib_corner = device_mgr.sclib_corner(selected_corner)
-    for sc_lib in device_mgr.standard_cell_libs(sclib_corner, config_root):
+    for sc_lib in device_mgr.standard_cell_libs(sclib_corner):
         tcl_writer.add_db(sc_lib)
 
     # If there is no db available, skip
@@ -176,13 +176,14 @@ def generate_qref_tcl_common_part(
 # Generate the tcl script for a QREF task for report timing purpose
 #####################################################################
 def generate_qref_report_timing_tcl_file(
-    tclfname,
+    tcl_fname,
     rootdir,
     task_mgr,
     device_mgr,
     bitstream_sdc_fname,
     task_id,
     design_id,
+    sta_tool,
     no_spef,
 ):
     # Log runtime
@@ -193,6 +194,7 @@ def generate_qref_report_timing_tcl_file(
     logging.info("Writing tcl file '" + str(tcl_fname) + "'...")
 
     tcl_writer = qref_tcl_writer.QrefTclWriter()
+    tcl_writer.set_tool(sta_tool)
     tcl_writer.set_purpose_report_timing()
     tcl_writer.set_time_unit(task_mgr.time_unit())
 
@@ -508,6 +510,7 @@ def generate_power_task_bitstream_sdc(task_mgr, pwr_task, device_mgr, qref_rundi
 def setup_job_manager_with_report_timing_tasks(
     root_dir, task_mgr, device_mgr, tool_mgr, job_mgr, rpt_dir, no_spef
 ):
+    num_errors = 0
     for sta_task in task_mgr.report_timing_tasks():
         for sta_design in task_mgr.report_timing_designs(sta_task):
             job_name = (
@@ -525,7 +528,7 @@ def setup_job_manager_with_report_timing_tasks(
                     task_mgr, sta_task, device_mgr, qref_job_rundir
                 )
 
-            curr_tool = task_mgr.report_timing_task_sta_tool(sta_task)
+            curr_tool = task_mgr.report_timing_task_tool(sta_task)
             # Generate tcl script to run QREF
             tcl_fpath = generate_qref_runtime_fpath(
                 qref_job_rundir, tool_mgr.runtime_script(curr_tool)
@@ -541,6 +544,7 @@ def setup_job_manager_with_report_timing_tasks(
                 bitstream_sdc_fname,
                 sta_task,
                 sta_design,
+                curr_tool,
                 no_spef,
             )
             job_mgr.set_tcl_script(job_name, tcl_fpath)
@@ -558,12 +562,13 @@ def setup_job_manager_with_report_timing_tasks(
             if task_mgr.report_timing_contain_timing_path(sta_task):
                 rpt_dir.append(task_mgr.report_timing_report_file(sta_task, sta_design))
 
-    return 0
+    return num_errors
 
 
 def setup_job_manager_with_report_power_tasks(
     root_dir, task_mgr, device_mgr, tool_mgr, job_mgr, rpt_dir, no_spef
 ):
+    num_errors = 0
     for pwr_task in task_mgr.report_power_tasks():
         for pwr_design in task_mgr.report_power_designs(pwr_task):
             job_name = (
@@ -581,7 +586,7 @@ def setup_job_manager_with_report_power_tasks(
                 bitstream_sdc_fname = generate_power_task_bitstream_sdc(
                     task_mgr, pwr_task, device_mgr, qref_job_rundir, pwr_design
                 )
-            curr_tool = task_mgr.report_power_task_sta_tool(pwr_task)
+            curr_tool = task_mgr.report_power_task_tool(pwr_task)
             # Generate tcl script to run QREF
             tcl_fpath = generate_qref_runtime_fpath(
                 qref_job_rundir, tool_mgr.runtime_script(curr_tool)
@@ -613,12 +618,13 @@ def setup_job_manager_with_report_power_tasks(
             for rpt_idx in task_mgr.report_power_reports(pwr_task):
                 rpt_dir.append(task_mgr.report_power_report_path(pwr_task, pwr_design, rpt_idx))
 
-    return 0
+    return num_errors
 
 
 def setup_job_manager_with_report_benchmark_timing_tasks(
     root_dir, task_mgr, device_mgr, tool_mgr, job_mgr, rpt_dir, no_spef
 ):
+    num_errors = 0
     for sta_task in task_mgr.report_benchmark_timing_tasks():
         for sta_design in task_mgr.report_benchmark_timing_designs(sta_task):
             job_name = (
@@ -640,7 +646,7 @@ def setup_job_manager_with_report_benchmark_timing_tasks(
                     f"Benchmark timing task '{sta_task}' missing the required bitstream!"
                 )
 
-            curr_tool = task_mgr.report_benchmark_timing_task_sta_tool(sta_task)
+            curr_tool = task_mgr.report_benchmark_timing_task_tool(sta_task)
             # Generate tcl script to run QREF
             tcl_fpath = generate_qref_runtime_fpath(
                 qref_job_rundir, tool_mgr.runtime_script(curr_tool)
@@ -674,7 +680,7 @@ def setup_job_manager_with_report_benchmark_timing_tasks(
                     task_mgr.report_benchmark_timing_report_path(sta_task, sta_design, rpt_idx)
                 )
 
-    return 0
+    return num_errors
 
 
 def report_timing_summary_tasks(rpt_mgr, task_mgr):
@@ -925,6 +931,9 @@ if __name__ == "__main__":
     # Read tool configuration
     tool_mgr = qref_tool_manager.QrefToolManager()
     tool_mgr.load(args.tool_config)
+    tool_mgr.add_replace_keyword(
+        qref_tool_manager.ROOT_PATH_KEYWORD, os.path.abspath(args.root_directory)
+    )
 
     # Read device data by
     device_mgr = qref_device_manager.QrefDeviceManager()

@@ -1,0 +1,65 @@
+technology:
+  # Must be a valid corner defined in the pdk configuration file
+  corner: tt_025C_1v80
+  
+netlist:
+  root: "./netlist"
+  exclude:
+    - "fabric_netlists.v"
+    - "sky130_fd_sc_hd.v"
+  type: gl
+  on_chip_variation: false
+
+rc_parasitics:
+  root: "./spef"
+  include: false
+
+report_timing:
+  - name: module_clb_lut3 # Extract timing of from LUT input to output
+    tool: opensta
+    current_design:
+      - "tile_8__clb_id13_"
+      - "tile_9__clb_id14_"
+      - "tile_12__clb_id15_"
+      - "tile_13__clb_id16_"
+    report_file: "reports/ultimate/gl/[current_design]/clb_lut3_timing.rpt"
+    path:
+      from_pin:
+        - "[get_pins grid_clb_*__*_/*fle*/fle_in*]"
+      to_pin:
+        - "[get_pins grid_clb_*__*_/*fle*/*frac_logic*/frac_logic_out[1]]"
+      max_delay: 0 #
+      min_delay: 100 # [ns]
+      delay_type: "comb_max" # comb_max|comb_min|setup|hold
+      clock_group: "CLK0" # specify the clock group if delay type is setup or hold
+      nworst: 100
+      max_paths: 100
+    sdc:
+      - "sdc/tile_disable_timing.sdc"
+      - "sdc/tile_remove_xbar_disable_timing.tcl"
+      - "sdc/tile_conkt_lut2fleout.tcl"
+      - "sdc/tile_carry_disable_timing.tcl"
+  - name: module_clb_lut4 # Extract timing of from LUT input to output
+    tool: opensta
+    current_design:
+      - "tile_8__clb_id13_"
+      - "tile_9__clb_id14_"
+      - "tile_12__clb_id15_"
+      - "tile_13__clb_id16_"
+    report_file: "reports/ultimate/gl/[current_design]/clb_lut4_timing.rpt"
+    path:
+      from_pin: 
+        - "[get_pins grid_clb_*__*_/*fle*/fle_in*]"
+      to_pin: 
+        - "[get_pins grid_clb_*__*_/*fle*/*frac_logic*/frac_logic_out[0]]"
+      max_delay: 0 #
+      min_delay: 100 # [ns]
+      delay_type: "comb_max" # comb_max|comb_min|setup|hold
+      clock_group: "CLK0" # specify the clock group if delay type is setup or hold
+      nworst: 100
+      max_paths: 100
+    sdc:
+      - "sdc/tile_disable_timing.sdc"
+      - "sdc/tile_remove_xbar_disable_timing.tcl"
+      - "sdc/tile_conkt_lut2fleout.tcl"
+      - "sdc/tile_carry_disable_timing.tcl"

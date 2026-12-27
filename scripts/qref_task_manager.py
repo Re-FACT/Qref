@@ -23,15 +23,10 @@ RCPARASITICS_ROOT_TAG = "root"
 # Units
 UNITS_TAG = "units"
 UNIT_TIME_TAG = "time"
-## Report Area syntax
-REPORTAREA_TAG = "report_area"
-REPORTAREA_NAME_TAG = "name"
-REPORTAREA_CURRENTDESIGN_TAG = "current_design"
-REPORTAREA_REPORTFILE_TAG = "report_file"
-REPORTAREA_REMOVETIMESTAMP_TAG = "remove_time_stamp"
 ## Report Power syntax
 REPORTPOWER_TAG = "report_power"
 REPORTPOWER_NAME_TAG = "name"
+REPORTPOWER_TOOL_TAG = "tool"
 REPORTPOWER_DESIGN_TAG = "design"
 REPORTPOWER_METHOD_TAG = "method"
 REPORTPOWER_VARIABLE_TAG = "variables"
@@ -53,6 +48,7 @@ REPORTPOWER_REPORT_REMOVETIMESTAMP_TAG = "remove_time_stamp"
 ## Report benchmark timing syntax
 REPORTBMTIMING_TAG = "report_benchmark_timing"
 REPORTBMTIMING_NAME_TAG = "name"
+REPORTBMTIMING_TOOL_TAG = "tool"
 REPORTBMTIMING_DESIGN_TAG = "design"
 REPORTBMTIMING_BENCHMARK_TAG = "benchmark"
 REPORTBMTIMING_BITSTREAM_TAG = "bitstream"
@@ -67,6 +63,7 @@ REPORTBMTIMING_REPORT_REMOVETIMESTAMP_TAG = "remove_time_stamp"
 ## Report Timing syntax
 REPORTTIMING_TAG = "report_timing"
 REPORTTIMING_NAME_TAG = "name"
+REPORTTIMING_TOOL_TAG = "tool"
 REPORTTIMING_CURRENTDESIGN_TAG = "current_design"
 REPORTTIMING_REPORTFILE_TAG = "report_file"
 REPORTTIMING_REMOVETIMESTAMP_TAG = "remove_time_stamp"
@@ -333,39 +330,6 @@ class QrefTaskManager:
         self.__check_valid()
         return self.__db_[RCPARASITICS_TAG][RCPARASITICS_ROOT_TAG]
 
-    # Get the report area tasks
-    def report_area_tasks(self):
-        self.__check_valid()
-        if REPORTAREA_TAG in self.__db_.keys():
-            return range(len(self.__db_[REPORTAREA_TAG]))
-        return range(0)
-
-    # Get the name of a report area task
-    def report_area_task_name(self, task_idx):
-        self.__check_valid()
-        return self.__db_[REPORTAREA_TAG][task_idx][REPORTAREA_NAME_TAG]
-
-    # Get the design name for a given report area task
-    def report_area_current_design(self, task_idx):
-        self.__check_valid()
-        return self.__db_[REPORTAREA_TAG][task_idx][REPORTAREA_CURRENTDESIGN_TAG]
-
-    # Get the report file for a given report area task
-    def report_area_report_file(self, task_idx):
-        self.__check_valid()
-        fname = os.path.join(
-            os.getcwd(), self.__db_[REPORTAREA_TAG][task_idx][REPORTAREA_REPORTFILE_TAG]
-        )
-        fname = fname.replace(CURRENT_DESIGN_KEYWORD, self.report_area_current_design(task_idx))
-        return fname
-
-    # Get the report file for a given report timing task
-    def report_area_remove_time_stamp(self, task_idx):
-        self.__check_valid()
-        if REPORTAREA_REMOVETIMESTAMP_TAG in self.__db_[REPORTAREA_TAG][task_idx]:
-            return self.__db_[REPORTAREA_TAG][task_idx][REPORTAREA_REMOVETIMESTAMP_TAG]
-        return True
-
     # Get the report power tasks
     def report_power_tasks(self):
         self.__check_valid()
@@ -379,9 +343,19 @@ class QrefTaskManager:
         return self.__db_[REPORTBMTIMING_TAG][task_idx][REPORTBMTIMING_NAME_TAG]
 
     # Get the name of a report power task
+    def report_benchmark_timing_task_tool(self, task_idx):
+        self.__check_valid()
+        return self.__db_[REPORTBMTIMING_TAG][task_idx][REPORTBMTIMING_TOOL_TAG]
+
+    # Get the name of a report power task
     def report_power_task_name(self, task_idx):
         self.__check_valid()
         return self.__db_[REPORTPOWER_TAG][task_idx][REPORTPOWER_NAME_TAG]
+
+    # Get the name of a report power task
+    def report_power_task_tool(self, task_idx):
+        self.__check_valid()
+        return self.__db_[REPORTPOWER_TAG][task_idx][REPORTPOWER_TOOL_TAG]
 
     # get the list of design name based on which report power will be performed
     def report_benchmark_timing_designs(self, task_idx):
@@ -959,6 +933,11 @@ class QrefTaskManager:
     def report_timing_task_name(self, task_idx):
         self.__check_valid()
         return self.__db_[REPORTTIMING_TAG][task_idx][REPORTTIMING_NAME_TAG]
+
+    # Get the name of a report timing task
+    def report_timing_task_tool(self, task_idx):
+        self.__check_valid()
+        return self.__db_[REPORTTIMING_TAG][task_idx][REPORTTIMING_TOOL_TAG]
 
     # Get the design name for a given report timing task
     def report_timing_designs(self, task_idx):

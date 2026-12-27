@@ -1,9 +1,10 @@
 import os
+import re
+import textwrap
 
 # Constants
 CMD_SEARCH_PATH = "search_path"
 CMD_LINK_PATH = "link_path"
-REPORT_TYPE_AREA = "area"
 REPORT_TYPE_TIMING = "timing"
 REPORT_TYPE_BENCHMARK_TIMING = "benchmark_timing"
 REPORT_TYPE_POWER = "power"
@@ -16,12 +17,93 @@ PATH_SPEC_FALL = "fall"
 PATH_SPEC_DEFAULT = "both"
 PATH_SPEC_MAP = {PATH_SPEC_RISE: "rise_", PATH_SPEC_FALL: "fall_", PATH_SPEC_DEFAULT: ""}
 
+# Module-level constants (place next to FROM_PIN_GROUP, PATH_SPEC_MAP, etc.)
+
+# OpenSTA counterpart of the PrimeTime detailed report options
+OPENSTA_DETAILED_REPORT_OPTS = " -fields {net input_pin capacitance slew} -digits 6 -no_line_splits"
+
+# PrimeTime-style columns: Point, Fanout, Cap, Trans, Incr, Path
+# The Point width must exceed the longest name, or that line's columns shift
+OPENSTA_PTPX_STYLE = """sta::set_report_path_field_order {description fanout capacitance slew incr total edge}
+sta::set_report_path_field_properties description Point 600 1
+sta::set_report_path_field_properties capacitance Cap 10 0
+sta::set_report_path_field_properties slew Trans 10 0
+sta::set_report_path_field_properties incr Incr 10 0
+sta::set_report_path_field_properties total Path 10 0
+"""
+
+# Tcl helper: map a hierarchical pin to the leaf pins connected to it inside its instance
+OPENSTA_LEAF_PINS_PROC = r"""proc inner_leaf_pins { pins } {
+  set result {}
+  foreach pin $pins {
+    if { ![$pin is_hierarchical] } {
+      lappend result $pin
+      continue
+    }
+    set role [expr {[get_property $pin direction] eq "output" ? "driver" : "load"}]
+    set prefix "[get_full_name [$pin instance]]/"
+    set iter [$pin connected_pin_iterator]
+    while { [$iter has_next] } {
+      set other [$iter next]
+      if { ![$other is_hierarchical] && [$other is_$role]
+           && [string first $prefix [get_full_name $other]] == 0 } {
+        lappend result $other
+      }
+    }
+    $iter finish
+  }
+  return $result
+}
+"""
+
+# Tcl helper: get_pins that tolerates extra hierarchy levels
+OPENSTA_DEEP_PINS_PROC = r"""# Like get_pins, but tolerates extra hierarchy levels in front of a named level
+# (e.g. *fle*). The outermost matching instance is used, and the pin must belong
+# directly to the instance matched by the last level. A bare * is exactly one level
+proc deep_pins { pattern } {
+  set levels [split $pattern "/"]
+  set re_levels {}
+  foreach level $levels {
+    regsub -all {[][\\^$.|+(){}]} $level {\\&} level_re
+    lappend re_levels [string map [list * {[^/]*} ? {[^/]}] $level_re]
+  }
+  set re "^[lindex $re_levels 0]"
+  foreach level [lrange $levels 1 end-1] level_re [lrange $re_levels 1 end-1] {
+    if { $level ne "*" } {
+      append re "/(?:(?!${level_re}/)\[^/\]+/)*" $level_re
+    } else {
+      append re "/" $level_re
+    }
+  }
+  append re "/[lindex $re_levels end]\$"
+
+  set result {}
+  foreach pin [get_pins -quiet -hierarchical "*/[lindex $levels end]"] {
+    if { [regexp -- $re [get_full_name $pin]] } {
+      lappend result $pin
+    }
+  }
+  if { [llength $result] == 0 } {
+    puts "Error: no pins match '$pattern'"
+  } else {
+    puts "deep_pins '$pattern': [llength $result] pins, e.g. [get_full_name [lindex $result 0]]"
+  }
+  return $result
+}
+"""
+
+# Support tools
+TOOL_SNPS_PT = "snps_pt"
+TOOL_OPENSTA = "opensta"
+SUPPORTED_TOOLS = [TOOL_OPENSTA, TOOL_SNPS_PT]
+
 
 # Class of A general purpose QREF Tcl writer
 class QrefTclWriter:
     def __init__(self):
         # constants
         self.__CURRENT_PATH_KEYWORD_ = "[current_path]"
+        self.__tool_ = ""
         # Internal data
         self.__design_name_ = ""
         self.__time_unit_ = ""
@@ -43,6 +125,16 @@ class QrefTclWriter:
         self.__report_timing_show_details_ = True
         self.__remove_time_stamp_ = True
         self.__session_name_ = ""
+
+    def __check_valid_tool(self):
+        if self.__tool_ not in SUPPORTED_TOOLS:
+            raise Exception(
+                f"Synthesis tool '{self.__tool_}' is not in the list of supported tools.\nExpect: {SUPPORTED_TOOLS}\n"
+            )
+
+    # Set the STA tool
+    def set_tool(self, val):
+        self.__tool_ = val
 
     def set_time_unit(self, val):
         self.__time_unit_ = val
@@ -157,14 +249,18 @@ class QrefTclWriter:
 
     # Create a line of appvar
     def __write_read_db_line(self, fp, val):
-        fp.write("read_db " + val + "\n")
+        self.__check_valid_tool()
+        if self.__tool_ == TOOL_SNPS_PT:
+            fp.write("read_db " + val + "\n")
+        if self.__tool_ == TOOL_OPENSTA:
+            fp.write("read_liberty " + val + "\n")
 
     # Create a line of appvar
     def __write_read_verilog_line(self, fp, val):
         fp.write("read_verilog " + val + "\n")
 
     # Create a line of appvar
-    def __write_read_spef_line(self, fp, module, val, verbose=False):
+    def __write_snps_pt_read_spef_line(self, fp, module, val, verbose=False):
         cmd_line = "read_parasitics"
         cmd_line += " -keep_capacitive_coupling"
         if module:
@@ -172,6 +268,24 @@ class QrefTclWriter:
         if verbose:
             cmd_line += " --verbose"
         fp.write(cmd_line + " " + val + "\n")
+
+    # Create the lines to read parasitics
+    def __write_opensta_read_spef_line(self, fp, module, val, verbose=False):
+        cmd_line = "read_spef -keep_capacitive_coupling"
+        if module:
+            # OpenSTA's -path takes one instance, so loop over every instance of the module
+            fp.write(f'set spef_insts [get_cells -quiet -filter "ref_name=={module}" "*/*"]\n')
+            fp.write("if { [llength $spef_insts] == 0 } {\n")
+            fp.write(f'  puts "Error: no instance of module {module} found to annotate"\n')
+            fp.write("}\n")
+            fp.write("foreach spef_inst $spef_insts {\n")
+            fp.write(f"  {cmd_line} -path [get_full_name $spef_inst] {val}\n")
+            fp.write("}\n")
+        else:
+            fp.write(f"{cmd_line} {val}\n")
+        # OpenSTA has no verbose option: list the nets left without parasitics instead
+        if verbose:
+            fp.write("report_parasitic_annotation -report_unannotated\n")
 
     # Create a line of appvar
     def __write_link_design_line(self, fp, val):
@@ -186,7 +300,7 @@ class QrefTclWriter:
         fp.write("source " + val + "\n")
 
     # Create a line of appvar
-    def __write_read_activity_line(self, fp, ftype, fname, strip_path):
+    def __write_snps_pt_read_activity_line(self, fp, ftype, fname, strip_path):
         if ftype == "saif":
             fp.write(f"read_saif {fname} -strip_path {strip_path}\n")
         elif ftype == "fsdb":
@@ -194,18 +308,8 @@ class QrefTclWriter:
         else:
             raise Exception(f"Invalid type of activity file '{ftype}'. Expect [ saif | fsdb ]!")
 
-    # Create a line of report_area
-    def __write_report_area_line(self, fp, rptf, remove_time_stamp):
-        fp.write("file mkdir " + os.path.dirname(rptf) + "\n")
-        fp.write('redirect -file "' + rptf + '" {\n')
-        fp.write("\t" + "report_reference -nosplit" + "\n")
-        fp.write("}\n")
-        # Remove time stamp by default
-        if remove_time_stamp:
-            fp.write(f"exec /bin/sh -c \"sed -i 's/.*Date.*/--removed--/g' {rptf}\"\n")
-
     # Create a line of report_power
-    def __write_report_power_line(self, fp, fpath, cmds, no_ts):
+    def __write_snps_pt_report_power_line(self, fp, fpath, cmds, no_ts):
         self.__write_comment_line(fp, "Create directories if not exist")
         fp.write(f"file mkdir {os.path.dirname(fpath)}\n")
         # If the keyword [current_path] appear in any command, we should not use redirect.
@@ -227,7 +331,7 @@ class QrefTclWriter:
             fp.write(f"exec /bin/sh -c \"sed -i 's/.*Date.*/--removed--/g' {fpath}\"\n")
 
     # Create a line of report_power
-    def __write_report_benchmark_timing_line(self, fp, fpath, cmds, no_ts):
+    def __write_snps_pt_report_benchmark_timing_line(self, fp, fpath, cmds, no_ts):
         self.__write_comment_line(fp, "Create directories if not exist")
         fp.write(f"file mkdir {os.path.dirname(fpath)}\n")
         # If the keyword [current_path] appear in any command, we should not use redirect.
@@ -248,7 +352,7 @@ class QrefTclWriter:
         if no_ts:
             fp.write(f"exec /bin/sh -c \"sed -i 's/.*Date.*/--removed--/g' {fpath}\"\n")
 
-    def __write_report_custom_command_line(self, fp, cmd):
+    def __write_snps_pt_report_custom_command_line(self, fp, cmd):
         self.__write_comment_line(fp, "Create directories if not exist")
         fpath = cmd["report"]
         fp.write(f"file mkdir {os.path.dirname(fpath)}\n")
@@ -264,6 +368,48 @@ class QrefTclWriter:
         fp.write("\t" + curr_cmd + "\n")
         if not file_in_cmd:
             fp.write("}\n")
+
+    # Class methods (paste inside the same class as the PrimeTime versions; needs `import os`)
+    # Create a line to read switching activity
+    def __write_opensta_read_activity_line(self, fp, ftype, fname, strip_path):
+        readers = {"saif": "read_saif", "vcd": "read_vcd"}
+        if ftype == "fsdb":
+            raise Exception(
+                "OpenSTA cannot read FSDB. Convert the file to VCD (e.g. with fsdb2vcd) "
+                "and use type 'vcd'"
+            )
+        if ftype not in readers:
+            raise Exception(f"Invalid type of activity file '{ftype}'. Expect [ saif | vcd ]!")
+        # PrimeTime's -strip_path corresponds to OpenSTA's -scope
+        scope = f" -scope {strip_path}" if strip_path else ""
+        fp.write(f"{readers[ftype]}{scope} {fname}\n")
+
+    # Write report commands, collecting their output in fpath
+    def __write_opensta_report_block(self, fp, fpath, cmds):
+        self.__write_comment_line(fp, "Create directories if not exist")
+        if os.path.dirname(fpath):
+            fp.write(f"file mkdir {os.path.dirname(fpath)}\n")
+        # If the keyword [current_path] appears in any command, the commands write the file themselves
+        file_in_cmd = any(self.__CURRENT_PATH_KEYWORD_ in cmd for cmd in cmds)
+        # OpenSTA has no 'redirect' block: log_begin/log_end copies all output to a file
+        if not file_in_cmd:
+            fp.write(f"log_begin {fpath}\n")
+        for cmd in cmds:
+            fp.write(cmd.replace(self.__CURRENT_PATH_KEYWORD_, fpath) + "\n")
+        if not file_in_cmd:
+            fp.write("log_end\n")
+
+    # Create a line of report_power
+    # no_ts is unused: OpenSTA reports have no date line to remove
+    def __write_opensta_report_power_line(self, fp, fpath, cmds, no_ts):
+        self.__write_opensta_report_block(fp, fpath, cmds)
+
+    # Create a line of benchmark timing report
+    def __write_opensta_report_benchmark_timing_line(self, fp, fpath, cmds, no_ts):
+        self.__write_opensta_report_block(fp, fpath, cmds)
+
+    def __write_opensta_report_custom_command_line(self, fp, cmd):
+        self.__write_opensta_report_block(fp, cmd["report"], [cmd["command"]])
 
     # Extract the variable name from a string. For example, variable ${a} -> a
     def __extract_tcl_var_name(self, var):
@@ -313,7 +459,7 @@ class QrefTclWriter:
         return "${" + var_name + "}"
 
     # Create a line of appvar
-    def __write_report_timing_line(
+    def __write_snps_pt_report_timing_line(
         self,
         fp,
         rptf,
@@ -458,6 +604,155 @@ class QrefTclWriter:
         if remove_time_stamp:
             fp.write(f"exec /bin/sh -c \"sed -i 's/.*Date.*/--removed--/g' {rptf}\"\n")
 
+    # Write the helper procs. Call once per script, before any read_sdc/source line
+    def __write_opensta_procs(self, fp):
+        fp.write(OPENSTA_DEEP_PINS_PROC)
+        fp.write(OPENSTA_LEAF_PINS_PROC)
+
+    # Turn "[get_pins a/b]" into "[deep_pins {a/b}]". Queries with options, and
+    # patterns without a hierarchy level, are left as they are
+    def __opensta_deep_query(self, query):
+        match = re.fullmatch(r"\[get_pins\s+(?!-)\{?([^\s{}]+/[^\s{}]+?)\}?\]", query.strip())
+        if not match:
+            return query
+        # Inside braces the bus brackets must not be escaped
+        pattern = match.group(1).replace("\\[", "[").replace("\\]", "]")
+        return f"[deep_pins {{{pattern}}}]"
+
+    # Build a get_pins command. Brackets of bus indices are escaped so that
+    # Tcl does not execute them as commands
+    def __opensta_get_pins(self, pin):
+        if not pin.startswith("{"):
+            pin = re.sub(r"(?<!\\)([\[\]])", r"\\\1", pin)
+        return f"[get_pins {pin}]"
+
+    # Expand one user-defined pin into a list of Tcl object queries
+    def __opensta_pin_queries(self, pin):
+        if pin.startswith(("[get_pins", "[get_ports", "[get_clocks")):
+            return [pin]
+        if self.__tcl_pin_contain_ranged_index(pin):
+            pin_name = self.__tcl_pin_name(pin)
+            return [
+                self.__opensta_get_pins(f"{pin_name}[{ipin}]") for ipin in self.__tcl_pin_range(pin)
+            ]
+        return [self.__opensta_get_pins(pin)]
+
+    # Create the OpenSTA commands to report one timing path specification
+    def __write_opensta_report_timing_line(
+        self,
+        fp,
+        rptf,
+        from_pin,
+        to_pin,
+        thru_pin,
+        from_edge,
+        to_edge,
+        max_delay,
+        min_delay,
+        delay_type,
+        clock_group,
+        nworst,
+        max_paths,
+        show_detailed_report,
+        remove_time_stamp,  # Unused: OpenSTA reports have no date line to remove
+    ):
+        # Validate inputs before writing anything
+        if from_edge not in PATH_SPEC_MAP:
+            raise Exception(
+                f"Invalid from_edge '{from_edge}' defined! Expect one of {PATH_SPEC_MAP.keys()}"
+            )
+        if to_edge not in PATH_SPEC_MAP:
+            raise Exception(
+                f"Invalid to_edge '{to_edge}' defined! Expect one of {PATH_SPEC_MAP.keys()}"
+            )
+        is_clocked = delay_type in ("setup", "hold", "clk2q")
+        if is_clocked and not clock_group:
+            raise Exception(
+                "Clock group must be specified when setup/hold time analysis is requested!"
+            )
+
+        fp.write(OPENSTA_LEAF_PINS_PROC)
+        required_groups = []
+
+        # from_pin and to_pin entries are Tcl queries such as "[get_pins ...]".
+        # Pins are mapped to leaf pins; ports and clocks are used as they are
+        for points, group in ((from_pin, FROM_PIN_GROUP), (to_pin, TO_PIN_GROUP)):
+            group_var = self.__extract_tcl_var_name(group)
+            fp.write(f"set {group_var} {{}}\n")
+            for query in points:
+                if query.startswith("[get_pins"):
+                    query = f"[inner_leaf_pins {self.__opensta_deep_query(query)}]"
+                fp.write(f"set {group_var} [concat {group} {query}]\n")
+            if points:
+                required_groups.append(group)
+
+        # Through points may be hierarchical pins. Each entry is a separate -through group
+        thru_pin_groups = []
+        for group_idx, curr_pin in enumerate(thru_pin):
+            group_var = self.__through_pin_group_var_name(THROUGH_PIN_GROUP_VAR, group_idx)
+            group = self.__tcl_var(group_var)
+            fp.write(f"set {group_var} {{}}\n")
+            for query in self.__opensta_pin_queries(curr_pin):
+                query = self.__opensta_deep_query(query)
+                fp.write(f"set {group_var} [concat {group} {query}]\n")
+            thru_pin_groups.append(group)
+            required_groups.append(group)
+
+        # An empty group must not silently widen or drop the report
+        indent = ""
+        if required_groups:
+            cond = " || ".join(f"[llength {group}] == 0" for group in required_groups)
+            fp.write(f"if {{ {cond} }} {{\n")
+            fp.write(f'  puts "Error: no pins found for timing report {rptf}"\n')
+            fp.write("} else {\n")
+            indent = "  "
+
+        endpoints = ""
+        if from_pin:
+            endpoints += f" -from {FROM_PIN_GROUP}"
+        if to_pin:
+            endpoints += f" -to {TO_PIN_GROUP}"
+        if endpoints:
+            if max_delay >= 0:
+                fp.write(f"{indent}set_max_delay {max_delay}{endpoints}\n")
+            if min_delay >= 0:
+                fp.write(f"{indent}set_min_delay {min_delay}{endpoints}\n")
+
+        fp.write(textwrap.indent(OPENSTA_PTPX_STYLE, indent))
+        cmd = "report_checks"
+        if from_pin:
+            cmd += f" -{PATH_SPEC_MAP[from_edge]}from {FROM_PIN_GROUP}"
+        if to_pin:
+            cmd += f" -{PATH_SPEC_MAP[to_edge]}to {TO_PIN_GROUP}"
+        # OpenSTA has no -start_end_type: restrict clk2q by its start and end points
+        if delay_type == "clk2q":
+            if not from_pin:
+                cmd += " -from [all_registers -clock_pins]"
+            if not to_pin:
+                cmd += " -to [all_outputs]"
+        for group in thru_pin_groups:
+            cmd += f" -through {group}"
+        if delay_type in ("comb_max", "setup", "clk2q"):
+            cmd += " -path_delay max"
+        elif delay_type in ("comb_min", "hold"):
+            cmd += " -path_delay min"
+        if is_clocked:
+            cmd += f" -path_group {clock_group}"
+        # nworst: paths per endpoint. max_paths: paths per path group
+        cmd += f" -endpoint_path_count {nworst} -group_path_count {max_paths}"
+        cmd += " -format full_clock_expanded"
+        if show_detailed_report:
+            cmd += OPENSTA_DETAILED_REPORT_OPTS
+
+        rpt_dir = os.path.dirname(rptf)
+        if rpt_dir:
+            fp.write(f'{indent}file mkdir "{rpt_dir}"\n')
+        fp.write(f'{indent}{cmd} > "{rptf}"\n')
+        # Mark edges as r/f like PrimeTime, instead of ^/v
+        fp.write(indent + r"exec sed -i -e {s| \^$| r|} -e {s| v$| f|} " + f'"{rptf}"\n')
+        if indent:
+            fp.write("}\n")
+
     # Create a line of appvar
     def __write_search_path_line(self, fp):
         search_path_val = "*"
@@ -490,10 +785,14 @@ class QrefTclWriter:
         fp.write("exit\n")
 
     def __write_units_line(self, fp):
-        fp.write(f"set_units -time {self.__time_unit_}\n")
+        self.__check_valid_tool()
+        if self.__tool_ == TOOL_SNPS_PT:
+            fp.write(f"set_units -time {self.__time_unit_}\n")
+        if self.__tool_ == TOOL_OPENSTA:
+            fp.write(f"set_cmd_units -time {self.__time_unit_}\n")
 
     # Write content to a file
-    def write(self, fname):
+    def __write_for_snps_pt(self, fname):
         with open(fname, "w") as o_tcl_f:
             # Write appvar
             self.__write_comment_line(o_tcl_f, "Application Variables")
@@ -528,7 +827,7 @@ class QrefTclWriter:
             self.__write_comment_line(o_tcl_f, "Read RC parasitic files")
             for var in self.__spefs_:
                 f_idx = self.__spefs_.index(var)
-                self.__write_read_spef_line(o_tcl_f, self.__spef_modules_[f_idx], var)
+                self.__write_snps_pt_read_spef_line(o_tcl_f, self.__spef_modules_[f_idx], var)
 
             # Read sdc
             self.__write_comment_line(o_tcl_f, "Read SDC files")
@@ -543,27 +842,19 @@ class QrefTclWriter:
             if self.__report_type_ == REPORT_TYPE_POWER:
                 self.__write_comment_line(o_tcl_f, "Read activity files")
                 if len(self.__activities_):
-                    self.__write_read_activity_line(
+                    self.__write_snps_pt_read_activity_line(
                         o_tcl_f,
                         self.__activities_["ftype"],
                         self.__activities_["fname"],
                         self.__activities_["strip_path"],
                     )
-            # Report area
-            if self.__report_type_ == REPORT_TYPE_AREA:
-                self.__write_comment_line(o_tcl_f, "Report area to file")
-                self.__write_report_area_line(
-                    o_tcl_f,
-                    self.__report_area_options_["file"],
-                    self.__remove_time_stamp_,
-                )
             # Report power
             if self.__report_type_ == REPORT_TYPE_POWER:
                 self.__write_comment_line(o_tcl_f, "Update power")
                 self.__write_update_power_line(o_tcl_f)
                 self.__write_comment_line(o_tcl_f, "Report power data to file")
                 for rpt_name in self.__report_power_files_.keys():
-                    self.__write_report_power_line(
+                    self.__write_snps_pt_report_power_line(
                         o_tcl_f,
                         self.__report_power_files_[rpt_name][0],
                         self.__report_power_files_[rpt_name][1],
@@ -575,7 +866,7 @@ class QrefTclWriter:
                 self.__write_comment_line(o_tcl_f, "Update timing")
                 self.__write_update_timing_line(o_tcl_f)
                 self.__write_comment_line(o_tcl_f, "Report benchmark timing data to file")
-                for rpt_name in self.__report_benchmark_timing_files_.keys():
+                for rpt_name in self.__report_snps_pt_benchmark_timing_files_.keys():
                     self.__write_report_benchmark_timing_line(
                         o_tcl_f,
                         self.__report_benchmark_timing_files_[rpt_name][0],
@@ -585,7 +876,7 @@ class QrefTclWriter:
             # Report timing
             if self.__report_type_ == REPORT_TYPE_TIMING and self.__report_timing_options_:
                 self.__write_comment_line(o_tcl_f, "Report timing to file")
-                self.__write_report_timing_line(
+                self.__write_snps_pt_report_timing_line(
                     o_tcl_f,
                     self.__report_timing_options_["file"],
                     self.__report_timing_options_["from_pin"],
@@ -614,6 +905,117 @@ class QrefTclWriter:
                 self.__write_save_session(o_tcl_f, self.__session_name_)
             # Finish
             self.__write_exit_line(o_tcl_f)
+
+    # Write content to a file
+    def __write_for_opensta(self, fname):
+        with open(fname, "w") as o_tcl_f:
+            # Include utility functions
+            self.__write_opensta_procs(o_tcl_f)
+            # Read liberty
+            self.__write_comment_line(o_tcl_f, "Read technology files")
+            for var in self.__dbs_:
+                self.__write_read_db_line(o_tcl_f, var)
+            # Read verilog
+            self.__write_comment_line(o_tcl_f, "Read design files")
+            for var in self.__netlists_:
+                self.__write_read_verilog_line(o_tcl_f, var)
+            # Link: Use the first design name. Other design names will be switched during reporting phase
+            self.__write_link_design_line(o_tcl_f, self.__design_name_)
+
+            # Write unit
+            self.__write_comment_line(o_tcl_f, "Apply the following units")
+            self.__write_units_line(o_tcl_f)
+
+            # Read spef
+            self.__write_comment_line(o_tcl_f, "Read RC parasitic files")
+            for var in self.__spefs_:
+                f_idx = self.__spefs_.index(var)
+                self.__write_opensta_read_spef_line(o_tcl_f, self.__spef_modules_[f_idx], var)
+
+            # Read sdc
+            self.__write_comment_line(o_tcl_f, "Read SDC files")
+            for var in self.__sdcs_:
+                if var.endswith(".tcl"):
+                    self.__write_source_tcl_line(o_tcl_f, var)
+                elif var.endswith(".sdc"):
+                    self.__write_read_sdc_line(o_tcl_f, var)
+                else:
+                    raise Exception("Invalid file format for sdc file. Expect postfix [sdc|tcl]!")
+            # Read activity
+            if self.__report_type_ == REPORT_TYPE_POWER:
+                self.__write_comment_line(o_tcl_f, "Read activity files")
+                if len(self.__activities_):
+                    self.__write_opensta_read_activity_line(
+                        o_tcl_f,
+                        self.__activities_["ftype"],
+                        self.__activities_["fname"],
+                        self.__activities_["strip_path"],
+                    )
+            # Report power
+            if self.__report_type_ == REPORT_TYPE_POWER:
+                self.__write_comment_line(o_tcl_f, "Update power")
+                self.__write_update_power_line(o_tcl_f)
+                self.__write_comment_line(o_tcl_f, "Report power data to file")
+                for rpt_name in self.__report_power_files_.keys():
+                    self.__write_opensta_report_power_line(
+                        o_tcl_f,
+                        self.__report_power_files_[rpt_name][0],
+                        self.__report_power_files_[rpt_name][1],
+                        self.__report_power_files_[rpt_name][2],
+                    )
+
+            # Report benchmark timing
+            if self.__report_type_ == REPORT_TYPE_BENCHMARK_TIMING:
+                self.__write_comment_line(o_tcl_f, "Update timing")
+                self.__write_update_timing_line(o_tcl_f)
+                self.__write_comment_line(o_tcl_f, "Report benchmark timing data to file")
+                for rpt_name in self.__report_benchmark_timing_files_.keys():
+                    self.__write_opensta_report_benchmark_timing_line(
+                        o_tcl_f,
+                        self.__report_benchmark_timing_files_[rpt_name][0],
+                        self.__report_benchmark_timing_files_[rpt_name][1],
+                        self.__report_benchmark_timing_files_[rpt_name][2],
+                    )
+            # Report timing
+            if self.__report_type_ == REPORT_TYPE_TIMING and self.__report_timing_options_:
+                self.__write_comment_line(o_tcl_f, "Report timing to file")
+                self.__write_opensta_report_timing_line(
+                    o_tcl_f,
+                    self.__report_timing_options_["file"],
+                    self.__report_timing_options_["from_pin"],
+                    self.__report_timing_options_["to_pin"],
+                    self.__report_timing_options_["through_pin"],
+                    self.__report_timing_options_["from_edge"],
+                    self.__report_timing_options_["to_edge"],
+                    self.__report_timing_options_["max_delay"],
+                    self.__report_timing_options_["min_delay"],
+                    self.__report_timing_options_["delay_type"],
+                    self.__report_timing_options_["clock_group"],
+                    self.__report_timing_options_["nworst"],
+                    self.__report_timing_options_["max_paths"],
+                    self.__report_timing_show_details_,
+                    self.__remove_time_stamp_,
+                )
+
+            # Add custom report commands
+            if self.__report_custom_commands_:
+                self.__write_comment_line(o_tcl_f, "Report custom commands to file")
+            for cust_cmd in self.__report_custom_commands_:
+                self.__write_report_custom_command_line(o_tcl_f, cust_cmd)
+
+            # Save session
+            if self.__session_name_:
+                logging.info(f"Session is not supported by OpenSTA. Save session is dropped")
+            # Finish
+            self.__write_exit_line(o_tcl_f)
+
+    # Write content to a file
+    def write(self, fname):
+        self.__check_valid_tool()
+        if self.__tool_ == TOOL_SNPS_PT:
+            self.__write_for_snps_pt(fname)
+        elif self.__tool_ == TOOL_OPENSTA:
+            self.__write_for_opensta(fname)
 
     # Clear all the data
     def clear(self):

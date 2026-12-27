@@ -14,6 +14,7 @@ KARGS_NAME_TAG = "name"
 
 # Constants
 # Keywords
+ROOT_PATH_KEYWORD = "[ROOT_PATH]"
 RUNTIME_SCRIPT_KEYWORD = "[runtime_script]"
 RUNTIME_LOG_KEYWORD = "[runtime_log]"
 

@@ -6,3 +6,4 @@ black==26.3.1
 pylint==2.7.4
 # Visualization and data processing
 seaborn
+matplotlib
