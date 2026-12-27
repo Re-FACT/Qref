@@ -71,7 +71,10 @@ jobs:
         shell: bash
         run: |
           cd tests/tasks/quick_test_sky130
-          make generate_report_timing_script_only
           make clean
+          make generate_report_timing_script_only
           make report_fpga_timing
           make generate_timing_summary
+          make generate_report_leakage_script_only
+          make report_fpga_leakage
+          make generate_leakage_summary
