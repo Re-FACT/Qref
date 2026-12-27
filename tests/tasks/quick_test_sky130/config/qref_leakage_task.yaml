@@ -16,6 +16,7 @@ rc_parasitics:
 
 report_power:
   - name: leakage
+    tool: opensta
     design:
       - "fpga_top"
       - "tile_8__clb_id13_"
