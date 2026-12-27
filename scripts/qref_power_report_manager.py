@@ -4,38 +4,32 @@ import csv
 import re
 import matplotlib.pyplot as plt
 import numpy as np
-
-# Constants
-INT_POWER_NAME = "Int Power"
-SWITCH_POWER_NAME = "Switch Power"
-LEAK_POWER_NAME = "Leak Power"
-TOTAL_POWER_NAME = "Total Power"
-HISTOGRAM_NAME = "histogram"
-CSV_NAME = "csv"
-DISTRIBUTION_NAME = "distribution"
-HISTOGRAM_HIERARCHY_LEVEL = "histogram_hierarchy_level"
-DISTRIBUTION_HIERARCHY_LEVEL = "distribution_hierarchy_level"
-CSV_HIERARCHY_LEVEL = "csv_hierarchy_level"
-specify_keyword = "tile_"
-CELL_INTERNAL_POWER = "Internal Power"
-CELL_SWITCH_POWER = "Switching Power"
-CELL_LEAKAGE_POWER = "Leakage Power"
-CELL_TOTAL_POWER = "Total Power"
-CELL_NAME = "Cell"
-POWER_NAME = "Power"
-BY_HIERARCHY_NAME = "by_hierarchy"
-BY_CELL_NAME = "by_cell"
-HIERARCHY_NAME = "Hierarchy"
-flag_sentence = "Power-specific unit information :"
-character = "--"
-flag_character = "("
-tile_flag = "tile_"
-mark_flag = "__"
-
-
+from matplotlib.ticker import MaxNLocator
 
 # Class of a QREF power report manager
 class QrefPowerReportManager:
+    # Constants
+    CELL_INTERNAL_POWER = "Internal Power"
+    CELL_SWITCH_POWER = "Switching Power"
+    CELL_LEAKAGE_POWER = "Leakage Power"
+    CELL_TOTAL_POWER = "Total Power"
+    HIERARCHY_NAME = "Hierarchy"
+    flag_character = "("
+    PERCENT_NAME = "% Total"
+    DEFAULT_AXIS_PATTERN = "tile_[x]__[y]_"
+
+    # One table row: indent, instance name, four power values and the percentage
+    NUMBER_PATTERN = r"(?:[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?|[-+]?(?:nan|inf))"
+    ROW_PATTERN = re.compile(
+        r"^(?P<indent>\s*)(?P<instance>\S.*?)"
+        + rf"\s+(?P<internal>{NUMBER_PATTERN})"
+        + rf"\s+(?P<switching>{NUMBER_PATTERN})"
+        + rf"\s+(?P<leakage>{NUMBER_PATTERN})"
+        + rf"\s+(?P<total>{NUMBER_PATTERN})"
+        + rf"\s+(?P<pct>{NUMBER_PATTERN})\s*$"
+    )
+    UNIT_PATTERN = re.compile(r"^Power Unit\s*:\s*(\S+)", re.IGNORECASE)
+
     def __init__(self):
         # Internal data
         self.__qref_power_report_names_ = []
@@ -55,77 +49,135 @@ class QrefPowerReportManager:
         self.__qref_power_report_files_[task_idx].append(val)
         return self.__qref_power_report_files_
 
+    # Parse one power report and add its entities to the task database
+    #
+    # self.__qref_power_report_datas_[task_idx] is a list of entities in report order:
+    #   {
+    #     "name": instance name,       "path": names from the root, joined by "/"
+    #     "level": 1 for a root,       "parent": index of the parent entity, or None
+    #     "children": [indices of the direct child entities]
+    #     "Internal Power", "Switching Power", "Leakage Power", "Total Power", "% Total": float
+    #     "unit": power unit,          "report": source file
+    #   }
     def __parse_power_report__(self, task_idx, rpt_file):
-        rows = []
-        header = None
+        entities = self.__qref_power_report_datas_[task_idx]
+        first_idx = len(entities)
+        unit = None
         in_table = False
-
-        row_pattern = re.compile(
-            r"^\s*(?P<instance>\S+)\s+"
-            r"(?P<internal>[-+]?\d*\.?\d+(?:[eE][-+]?\d+)?)\s+"
-            r"(?P<switching>[-+]?\d*\.?\d+(?:[eE][-+]?\d+)?)\s+"
-            r"(?P<leakage>[-+]?\d*\.?\d+(?:[eE][-+]?\d+)?)\s+"
-            r"(?P<total>[-+]?\d*\.?\d+(?:[eE][-+]?\d+)?)\s+"
-            r"(?P<pct>[-+]?\d*\.?\d+(?:[eE][-+]?\d+)?)\s*$"
-        )
+        has_rows = False
+        ancestors = []  # (indent width, entity index), from the root down
 
         with open(rpt_file, encoding="utf-8", mode="r") as frpt:
-            for raw_line in frpt:
-                line = raw_line.rstrip("\r\n")
+            for line_no, raw_line in enumerate(frpt, start=1):
+                line = raw_line.rstrip().expandtabs()
                 stripped = line.strip()
 
-                lower_stripped = stripped.lower()
-                is_header = (
-                    lower_stripped.startswith("instance")
-                    or (
-                        lower_stripped.startswith(("hierarchy", "cell"))
-                        and not lower_stripped.startswith("hierarchy depth")
-                        and ("internal" in lower_stripped or "leakage" in lower_stripped or "total" in lower_stripped or "power" in lower_stripped)
-                    )
-                )
-                if not in_table and is_header:
-                    if "% Total" in stripped:
-                        prefix, suffix = stripped.split("% Total", 1)
-                        tokens = prefix.split() + (
-                            ["% Total"] if not suffix.strip() else ["% Total", suffix.strip()]
-                        )
-                    else:
-                        tokens = stripped.split()
-                    header = [HIERARCHY_NAME if i == 0 else tok for i, tok in enumerate(tokens)]
-                    in_table = True
+                if not in_table:
+                    unit_match = self.UNIT_PATTERN.match(stripped)
+                    if unit_match:
+                        unit = unit_match.group(1)
+                    if self.__is_table_header__(stripped):
+                        in_table = True
+                        has_rows = False
+                        ancestors = []
                     continue
 
-                if in_table:
-                    match = row_pattern.match(line)
-                    if match:
-                        rows.append([
-                            match.group("instance").strip(),
-                            match.group("internal"),
-                            match.group("switching"),
-                            match.group("leakage"),
-                            match.group("total"),
-                            match.group("pct"),
-                        ])
+                if not stripped:
+                    continue
+                if set(stripped) == {"-"}:
+                    # The line under the header opens the table, the next one closes it
+                    if has_rows:
+                        in_table = False
+                    continue
 
-        if not rows:
+                match = self.ROW_PATTERN.match(line)
+                if not match:
+                    logging.warning(f"Skipped line {line_no} of '{rpt_file}': {stripped!r}")
+                    continue
+
+                # The parent is the closest row above with a smaller indent
+                indent = len(match.group("indent"))
+                sibling_indent = None
+                while ancestors and ancestors[-1][0] >= indent:
+                    sibling_indent = ancestors.pop()[0]
+                if ancestors and sibling_indent is not None and sibling_indent != indent:
+                    raise ValueError(
+                        f"Inconsistent indent at line {line_no} of '{rpt_file}': {stripped!r}"
+                    )
+
+                name = match.group("instance")
+                idx = len(entities)
+                parent = ancestors[-1][1] if ancestors else None
+                path = name
+                if parent is not None:
+                    path = entities[parent]["path"] + "/" + name
+                    entities[parent]["children"].append(idx)
+
+                entities.append(
+                    {
+                        "name": name,
+                        "path": path,
+                        "level": len(ancestors) + 1,
+                        "parent": parent,
+                        "children": [],
+                        self.CELL_INTERNAL_POWER: float(match.group("internal")),
+                        self.CELL_SWITCH_POWER: float(match.group("switching")),
+                        self.CELL_LEAKAGE_POWER: float(match.group("leakage")),
+                        self.CELL_TOTAL_POWER: float(match.group("total")),
+                        self.PERCENT_NAME: float(match.group("pct")),
+                        "unit": unit,
+                        "report": rpt_file,
+                    }
+                )
+                ancestors.append((indent, idx))
+                has_rows = True
+
+        if len(entities) == first_idx:
             logging.warning(f"No power table rows parsed from '{rpt_file}'.")
-            return
 
-        if header is None:
-            header = [
-                HIERARCHY_NAME,
-                CELL_INTERNAL_POWER,
-                CELL_SWITCH_POWER,
-                CELL_LEAKAGE_POWER,
-                CELL_TOTAL_POWER,
-                "% Total",
-            ]
+    def __is_table_header__(self, stripped):
+        lower = stripped.lower()
+        if lower.startswith("instance"):
+            return True
+        return (
+            lower.startswith(("hierarchy", "cell"))
+            and not lower.startswith("hierarchy depth")
+            and any(key in lower for key in ("internal", "leakage", "total", "power"))
+        )
 
-        existing = self.__qref_power_report_datas_[task_idx]
-        if not existing:
-            self.__qref_power_report_datas_[task_idx] = [header] + rows
-        else:
-            self.__qref_power_report_datas_[task_idx].extend(rows)
+    def get_power_report_data(self, task_idx):
+        return self.__qref_power_report_datas_[task_idx]
+
+    # Map a requested type, e.g. "Int Power", to a column name and its short title
+    def __find_column__(self, power_type):
+        keyword = power_type.split(" ")[0].lower()
+        columns = {
+            "int": (self.CELL_INTERNAL_POWER, "Internal"),
+            "switch": (self.CELL_SWITCH_POWER, "Switching"),
+            "leak": (self.CELL_LEAKAGE_POWER, "Leakage"),
+            "total": (self.CELL_TOTAL_POWER, "Total"),
+        }
+        for prefix, column in columns.items():
+            if keyword.startswith(prefix):
+                return column
+        raise ValueError(f"Unknown power type '{power_type}'")
+
+    # (name, entity) pairs of a task at one hierarchy level whose name matches the pattern.
+    # In the pattern, "*" matches any text and "?" any single character; all other
+    # characters, including "[" and "]", are literal.
+    def __select_by_pattern__(self, task_idx, level, pattern):
+        datas = self.__qref_power_report_datas_
+        entities = datas[task_idx] if task_idx < len(datas) else []
+        if not entities:
+            raise ValueError("Power data is empty!! Please parse the power reports first")
+
+        regex = re.escape(pattern).replace(r"\*", ".*").replace(r"\?", ".")
+        selected = []
+        for entity in entities:
+            name = entity["name"].split(self.flag_character)[0]
+            if entity["level"] == level and re.fullmatch(regex, name):
+                selected.append((name, entity))
+        return selected
 
     # Parse the power reports under a defined task
     def parse_power_reports_by_task(self, task_idx):
@@ -136,141 +188,113 @@ class QrefPowerReportManager:
 
         # self.__analyze_timing_data__(task_idx)
 
-    def write_power_variable_to_csv(self, task_idx, csv_file, csv_type, csv_type_hierachy_level):
-        csv_type_keyword = csv_type.split(" ")[0]
-        power_report_datas_for_csv = []
-        integer_csv = 0
-        task_power_data = (
-            self.__qref_power_report_datas_[task_idx]
-            if task_idx < len(self.__qref_power_report_datas_)
-            else []
-        )
-        if task_power_data:
-            os.makedirs(os.path.dirname(csv_file), exist_ok=True)
-            header = task_power_data[0]
-            for i, col_name in enumerate(header):
-                if csv_type_keyword.lower() in str(col_name).lower():
-                    integer_csv = i
-                    break
-
-            for row in task_power_data[1:]:
-                if len(row) > integer_dist:
-                    if distribution_type_hierachy_level == 2:
-                        inst_name = str(row[0]).strip()
-                        if inst_name.split(flag_character)[0].startswith(specify_keyword):
-                            power_report_datas_for_dist.append(
-                                [inst_name.split("(")[0], row[integer_dist]]
-                            )
-                    else:
-                        raise ValueError(
-                            "Distribution_type_hierachy_level only supports input value 2!!!!Please confirm that you have entered the correct value."
-                        )
-
-            if csv_type_hierachy_level == 2:
-                power_report_datas_for_csv.insert(0, [header[0], header[integer_csv]])
-        else:
-            raise ValueError("CSV data is empty!! There is no tile data!!!!")
-
-        with open(csv_file, encoding="utf-8", mode="w") as csvf:
-            writer = csv.writer(csvf)
-            writer.writerows(power_report_datas_for_csv)
-
-    def write_power_histogram(
-        self, task_idx, sum_file, plot_title, histogram_type, histogram_type_hierachy_level
+    # Write the entries at one hierarchy level whose name matches the pattern.
+    def write_power_variable_to_csv(
+        self, task_idx, csv_file, csv_type, csv_type_hierachy_level, csv_data_matching_pattern="*"
     ):
-        integer_hist = 0
-        power_report_datas_for_hist = []
-        task_power_data = (
-            self.__qref_power_report_datas_[task_idx]
-            if task_idx < len(self.__qref_power_report_datas_)
-            else []
+        column, title = self.__find_column__(csv_type)
+        selected = self.__select_by_pattern__(
+            task_idx, csv_type_hierachy_level, csv_data_matching_pattern
         )
-        if task_power_data:
-            histogram_type_keyword = histogram_type.split(" ")[0]
-            header = task_power_data[0]
+        rows = [[name, entity[column]] for name, entity in selected]
 
-            for i, col_name in enumerate(header):
-                if histogram_type_keyword.lower() in str(col_name).lower():
-                    integer_hist = i
-                    break
-
-            for row in task_power_data[1:]:
-                if len(row) > integer_hist:
-                    if histogram_type_hierachy_level == 2:
-                        if row[0].split(flag_character)[0].startswith(specify_keyword):
-                            power_report_datas_for_hist.append([row[0], row[integer_hist]])
-                    else:
-                        raise ValueError(
-                            "Histogram_type_hierachy_level only supports input value 2!!!!Please confirm that you have entered the correct value."
-                        )
-        else:
-            raise ValueError("Histogram data is empty!! There is no tile data!!!!")
-
-    def write_power_distribution(
-        self, task_idx, sum_file, distribution_type, distribution_type_hierachy_level
-    ):
-        power_report_datas_for_dist = []
-        integer_dist = 0
-        task_power_data = (
-            self.__qref_power_report_datas_[task_idx]
-            if task_idx < len(self.__qref_power_report_datas_)
-            else []
-        )
-        if task_power_data:
-            distribution_type_keyword = distribution_type.split(" ")[0].lower()
-            alias_map = {
-                "leak": "leak",
-                "int": "internal",
-                "switch": "switch",
-                "total": "total",
-            }
-            target_token = alias_map.get(distribution_type_keyword, distribution_type_keyword)
-
-            header = task_power_data[0]
-            integer_dist = next(
-                (i for i, col_name in enumerate(header) if target_token in str(col_name).lower()),
-                None,
-            )
-            if integer_dist is None:
-                raise ValueError(
-                    f"Could not find column matching '{distribution_type}' in power report header: {header}"
-                )
-        else:
-            raise ValueError("Distribution data is empty!! There is no tile data!!!!")
-
-        os.makedirs(os.path.dirname(sum_file), exist_ok=True)
-        ax_matrix = []
-        h_coordiante_max = 0
-        v_coordiante_max = 0
-        for row_name, raw_val in power_report_datas_for_dist:
-            coords = row_name.split(tile_flag)[-1].split(mark_flag)
-            coords = [int(ele.replace("_", "")) for ele in coords]
-            h_coordiante_max = max(h_coordiante_max, coords[0])
-            v_coordiante_max = max(v_coordiante_max, coords[1])
-            try:
-                val = float(raw_val)
-            except ValueError as exc:
-                raise ValueError(
-                    f"Non-numeric value {raw_val!r} for tile {row_name!r} at col {integer_dist} "
-                    f"({header[integer_dist]!r})"
-                ) from exc
-            ax_matrix.append([coords, val])
-
-        heatmap_data = np.zeros((v_coordiante_max + 1, h_coordiante_max + 1))
-        for (x, y), value in ax_matrix:
-            heatmap_data[y, x] = value
-
-        if not ax_matrix:
-            sample = [r[0] for r in task_power_data[1:6] if r]
+        if not rows:
             logging.warning(
-                f"No tile entries matched for power distribution (task_idx={task_idx}, "
-                f"hierarchy_level={distribution_type_hierachy_level}, "
-                f"parsed_rows={len(task_power_data) - 1}, sample={sample}); skipping '{sum_file}'."
+                f"No entries at level {csv_type_hierachy_level} match "
+                f"{csv_data_matching_pattern!r}; skipping '{csv_file}'."
             )
             return
 
-        vmin = min(val for _, val in ax_matrix)
-        vmax = max(val for _, val in ax_matrix)
+        os.makedirs(os.path.dirname(csv_file), exist_ok=True)
+        with open(csv_file, encoding="utf-8", mode="w", newline="") as csvf:
+            writer = csv.writer(csvf)
+            writer.writerow([self.HIERARCHY_NAME, title])
+            writer.writerows(rows)
+
+    def write_power_histogram(
+        self, task_idx, sum_file, plot_title, histogram_type, histogram_type_hierachy_level,
+        histogram_data_matching_pattern="*",
+    ):
+        column, _ = self.__find_column__(histogram_type)
+        selected = self.__select_by_pattern__(
+            task_idx, histogram_type_hierachy_level, histogram_data_matching_pattern
+        )
+        if not selected:
+            logging.warning(
+                f"No entries at level {histogram_type_hierachy_level} match "
+                f"{histogram_data_matching_pattern!r}; skipping '{sum_file}'."
+            )
+            return
+
+        units = {entity["unit"] for _, entity in selected}
+        if len(units) > 1:
+            raise ValueError(f"Cannot mix power units in one histogram: {units}")
+        unit = units.pop()
+
+        directory = os.path.dirname(sum_file)
+        if directory:
+            os.makedirs(directory, exist_ok=True)
+        fig, ax = plt.subplots(figsize=(6, 4))
+        ax.hist([entity[column] for _, entity in selected], bins="auto", edgecolor="black")
+        ax.set_xlabel(f"{histogram_type} ({unit})" if unit else histogram_type)
+        ax.set_ylabel("Instance Num")
+        ax.yaxis.set_major_locator(MaxNLocator(integer=True))
+        ax.set_title(f"{plot_title} Histogram Plot")
+        fig.savefig(sum_file, dpi=300, bbox_inches="tight", pad_inches=0.1)
+        plt.close(fig)
+
+    # Turn an axis pattern such as "tile_[x]__[y]_" into a regular expression.
+    # [x] and [y] each stand for a non-negative integer; all other text is literal.
+    def __compile_axis_pattern__(self, axis_pattern):
+        if axis_pattern.count("[x]") != 1 or axis_pattern.count("[y]") != 1:
+            raise ValueError(
+                f"Axis pattern {axis_pattern!r} must contain [x] and [y] exactly once each"
+            )
+        regex = re.escape(axis_pattern)
+        for axis in ("x", "y"):
+            regex = regex.replace(re.escape(f"[{axis}]"), rf"(?P<{axis}>\d+)")
+        return re.compile(regex)
+
+    def write_power_distribution(
+        self, task_idx, sum_file, distribution_type, distribution_type_hierachy_level,
+        axis_pattern=DEFAULT_AXIS_PATTERN,
+    ):
+        column, _ = self.__find_column__(distribution_type)
+        pattern = self.__compile_axis_pattern__(axis_pattern)
+        datas = self.__qref_power_report_datas_
+        entities = datas[task_idx] if task_idx < len(datas) else []
+        if not entities:
+            raise ValueError("Distribution data is empty!! Please parse the power reports first")
+
+        os.makedirs(os.path.dirname(sum_file), exist_ok=True)
+        points = {}  # (x, y) -> power value
+        for entity in entities:
+            if entity["level"] != distribution_type_hierachy_level:
+                continue
+            match = pattern.fullmatch(entity["name"].split(self.flag_character)[0])
+            if not match:
+                continue
+            coords = (int(match.group("x")), int(match.group("y")))
+            if coords in points:
+                logging.warning(f"More than one entry at {coords}; using '{entity['path']}'.")
+            points[coords] = entity[column]
+
+        if not points:
+            logging.warning(
+                f"No entries at level {distribution_type_hierachy_level} match "
+                f"{axis_pattern!r}; skipping '{sum_file}'."
+            )
+            return
+
+        h_coordiante_max = max(x for x, _ in points)
+        v_coordiante_max = max(y for _, y in points)
+
+        heatmap_data = np.zeros((v_coordiante_max + 1, h_coordiante_max + 1))
+        for (x, y), value in points.items():
+            heatmap_data[y, x] = value
+
+        vmin = min(points.values())
+        vmax = max(points.values())
 
         plt.imshow(
             heatmap_data, cmap="viridis", aspect="auto", origin="lower", vmin=vmin, vmax=vmax

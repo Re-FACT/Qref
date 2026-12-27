@@ -129,6 +129,7 @@ POWERSUMMARY_CSV_TAG = "csv"
 POWERSUMMARY_CSV_NAME_TAG = "name"
 POWERSUMMARY_HISTOGRAM_HIERACHY_LEVEL_TAG = "hierarchy_level"
 POWERSUMMARY_DISTRIBUTION_HIERACHY_LEVEL_TAG = "hierarchy_level"
+POWERSUMMARY_DISTRIBUTION_AXIS_PATTERN_TAG = "axis_pattern"
 POWERSUMMARY_CSV_HIERACHY_LEVEL_TAG = "hierarchy_level"
 POWERSUMMARY_HISTOGRAM_HIERACHY_LEVEL_NAME_TAG = "histogram_hierarchy_level"
 POWERSUMMARY_CSV_HIERACHY_LEVEL_NAME_TAG = "csv_hierarchy_level"
@@ -484,6 +485,12 @@ class QrefTaskManager:
             POWERSUMMARY_DISTRIBUTION_TAG
         ][POWERSUMMARY_DISTRIBUTION_HIERACHY_LEVEL_TAG]
         return distribution_type_hierachy_level
+
+    def get_power_distribution_axis_pattern(self, task_idx):
+        axis_pattern= self.__db_[POWERSUMMARY_TAG][task_idx][
+            POWERSUMMARY_DISTRIBUTION_TAG
+        ][POWERSUMMARY_DISTRIBUTION_AXIS_PATTERN_TAG]
+        return axis_pattern
 
     def get_power_csv_type(self, task_idx):
         csv_type = self.__db_[POWERSUMMARY_TAG][task_idx][POWERSUMMARY_CSV_TAG][

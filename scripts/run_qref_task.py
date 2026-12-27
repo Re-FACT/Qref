@@ -18,7 +18,8 @@ import qref_tcl_writer
 import qref_task_manager
 import qref_device_manager
 import qref_job_manager
-import qref_report_manager
+import qref_timing_report_manager
+import qref_power_report_manager
 import qref_sdc_manager
 
 #####################################################################
@@ -800,21 +801,22 @@ def report_power_summary_tasks(rpt_mgr, task_mgr):
 
             for pwr_rpt_file in power_rpt_files:
                 if pwr_rpt_file:
-                    ppp = rpt_mgr.add_power_report_file_to_task(rpt_task_id, pwr_rpt_file)
+                    rpt_mgr.add_power_report_file_to_task(rpt_task_id, pwr_rpt_file)
                 else:
                     raise Exception(
-                        f"Invalid task name '{rpt_power_task_name}' for report power! Please double check if it does exist in your configuration file!"
+                        f"Invalid task name '{rpt_power_task_name}' for report power! One of power report file does not exist!"
                     )
-            histogram_type = task_mgr.get_power_histogram_type(task_id)
-            histogram_type_hierachy_level = task_mgr.get_power_histogram_type_hierachy_level(
-                task_id
-            )
-            distribution_type_hierachy_level = task_mgr.get_power_distribution_type_hierachy_level(
-                task_id
-            )
-            distribution_type = task_mgr.get_power_distribution_type(task_id)
-            csv_type_hierachy_level = task_mgr.get_power_csv_type_hierachy_level(task_id)
-            csv_type = task_mgr.get_power_csv_type(task_id)
+
+        histogram_type = task_mgr.get_power_histogram_type(task_id)
+        histogram_type_hierachy_level = task_mgr.get_power_histogram_type_hierachy_level(
+            task_id
+        )
+        distribution_type_hierachy_level = task_mgr.get_power_distribution_type_hierachy_level(
+            task_id
+        )
+        distribution_type = task_mgr.get_power_distribution_type(task_id)
+        csv_type_hierachy_level = task_mgr.get_power_csv_type_hierachy_level(task_id)
+        csv_type = task_mgr.get_power_csv_type(task_id)
 
         rpt_mgr.parse_power_reports_by_task(task_id)
         if task_mgr.power_summary_histogram(task_id):
@@ -836,6 +838,7 @@ def report_power_summary_tasks(rpt_mgr, task_mgr):
                 task_mgr.power_summary_distribution(task_id),
                 distribution_type,
                 distribution_type_hierachy_level,
+                task_mgr.power_summary_distribution_axis_pattern(task_id),
             )
 
     logging.info(f"Done")
@@ -995,11 +998,12 @@ if __name__ == "__main__":
             logging.info(f"Qref job finished successfully")
 
     if args.parse_report_only:
-        rpt_mgr = qref_report_manager.QrefReportManager()
-        rpt_mgr.set_time_unit(task_mgr.time_unit2float())
+        trpt_mgr = qref_timing_report_manager.QrefTimingReportManager()
+        trpt_mgr.set_time_unit(task_mgr.time_unit2float())
+        prpt_mgr = qref_power_report_manager.QrefPowerReportManager()
         # Read QREF reports and generate final report
-        num_errors += report_timing_summary_tasks(rpt_mgr, task_mgr)
-        num_errors += report_power_summary_tasks(rpt_mgr, task_mgr)
+        num_errors += report_timing_summary_tasks(trpt_mgr, task_mgr)
+        num_errors += report_power_summary_tasks(prpt_mgr, task_mgr)
 
     end_time = time.time()
     time_diff = timedelta(seconds=(end_time - start_time))
