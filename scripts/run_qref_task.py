@@ -807,37 +807,36 @@ def report_power_summary_tasks(rpt_mgr, task_mgr):
                         f"Invalid task name '{rpt_power_task_name}' for report power! One of power report file does not exist!"
                     )
 
-        histogram_type = task_mgr.get_power_histogram_type(task_id)
-        histogram_type_hierachy_level = task_mgr.get_power_histogram_type_hierachy_level(
-            task_id
-        )
-        distribution_type_hierachy_level = task_mgr.get_power_distribution_type_hierachy_level(
-            task_id
-        )
-        distribution_type = task_mgr.get_power_distribution_type(task_id)
-        csv_type_hierachy_level = task_mgr.get_power_csv_type_hierachy_level(task_id)
-        csv_type = task_mgr.get_power_csv_type(task_id)
-
         rpt_mgr.parse_power_reports_by_task(task_id)
         if task_mgr.power_summary_histogram(task_id):
+            histo_type = task_mgr.power_summary_histogram_data_type(task_id)
+            histo_hier_level = task_mgr.power_summary_histogram_hierarchy_level(
+                task_id
+            )
             rpt_mgr.write_power_histogram(
                 task_id,
                 task_mgr.power_summary_histogram(task_id),
                 task_mgr.power_summary_task_name(task_id),
-                histogram_type,
-                histogram_type_hierachy_level,
+                histo_type,
+                histo_hier_level,
             )
 
         if task_mgr.power_summary_csv(task_id):
+            csv_type = task_mgr.power_summary_csv_data_type(task_id)
+            csv_hier_level = task_mgr.power_summary_csv_hierarchy_level(task_id)
             rpt_mgr.write_power_variable_to_csv(
-                task_id, task_mgr.power_summary_csv(task_id), csv_type, csv_type_hierachy_level
+                task_id, task_mgr.power_summary_csv(task_id), csv_type, csv_hier_level
             )
         if task_mgr.power_summary_distribution(task_id):
+            distr_hier_level = task_mgr.power_summary_distribution_hierarchy_level(
+                task_id
+            )
+            distr_type = task_mgr.power_summary_distribution_type(task_id)
             rpt_mgr.write_power_distribution(
                 task_id,
                 task_mgr.power_summary_distribution(task_id),
-                distribution_type,
-                distribution_type_hierachy_level,
+                distr_type,
+                distr_hier_level,
                 task_mgr.power_summary_distribution_axis_pattern(task_id),
             )
 

@@ -145,16 +145,13 @@ class QrefPowerReportManager:
             and any(key in lower for key in ("internal", "leakage", "total", "power"))
         )
 
-    def get_power_report_data(self, task_idx):
-        return self.__qref_power_report_datas_[task_idx]
-
     # Map a requested type, e.g. "Int Power", to a column name and its short title
     def __find_column__(self, power_type):
         keyword = power_type.split(" ")[0].lower()
         columns = {
-            "int": (self.CELL_INTERNAL_POWER, "Internal"),
-            "switch": (self.CELL_SWITCH_POWER, "Switching"),
-            "leak": (self.CELL_LEAKAGE_POWER, "Leakage"),
+            "internal": (self.CELL_INTERNAL_POWER, "Internal"),
+            "switching": (self.CELL_SWITCH_POWER, "Switching"),
+            "leakage": (self.CELL_LEAKAGE_POWER, "Leakage"),
             "total": (self.CELL_TOTAL_POWER, "Total"),
         }
         for prefix, column in columns.items():
@@ -184,9 +181,9 @@ class QrefPowerReportManager:
         self.__qref_power_report_datas_[task_idx] = []
         for rpt_file in self.__qref_power_report_files_[task_idx]:
             # Parse the report file
+            logging.info(f"Analyzing power report:\n\t{rpt_file}")
             self.__parse_power_report__(task_idx, rpt_file)
-
-        # self.__analyze_timing_data__(task_idx)
+            logging.info(f"Done")
 
     # Write the entries at one hierarchy level whose name matches the pattern.
     def write_power_variable_to_csv(
@@ -206,10 +203,12 @@ class QrefPowerReportManager:
             return
 
         os.makedirs(os.path.dirname(csv_file), exist_ok=True)
+        logging.info(f"Generating power summary table:\n\t{csv_file}")
         with open(csv_file, encoding="utf-8", mode="w", newline="") as csvf:
             writer = csv.writer(csvf)
             writer.writerow([self.HIERARCHY_NAME, title])
             writer.writerows(rows)
+        logging.info(f"Done")
 
     def write_power_histogram(
         self, task_idx, sum_file, plot_title, histogram_type, histogram_type_hierachy_level,
@@ -231,6 +230,7 @@ class QrefPowerReportManager:
             raise ValueError(f"Cannot mix power units in one histogram: {units}")
         unit = units.pop()
 
+        logging.info(f"Generating power summary histogram:\n\t{sum_file}")
         directory = os.path.dirname(sum_file)
         if directory:
             os.makedirs(directory, exist_ok=True)
@@ -242,6 +242,7 @@ class QrefPowerReportManager:
         ax.set_title(f"{plot_title} Histogram Plot")
         fig.savefig(sum_file, dpi=300, bbox_inches="tight", pad_inches=0.1)
         plt.close(fig)
+        logging.info(f"Done")
 
     # Turn an axis pattern such as "tile_[x]__[y]_" into a regular expression.
     # [x] and [y] each stand for a non-negative integer; all other text is literal.
@@ -266,6 +267,7 @@ class QrefPowerReportManager:
         if not entities:
             raise ValueError("Distribution data is empty!! Please parse the power reports first")
 
+        logging.info(f"Generating power summary 2D plot:\n\t{sum_file}")
         os.makedirs(os.path.dirname(sum_file), exist_ok=True)
         points = {}  # (x, y) -> power value
         for entity in entities:
@@ -322,6 +324,7 @@ class QrefPowerReportManager:
 
         plt.savefig(sum_file, dpi=300, bbox_inches="tight", pad_inches=0.1)
         plt.close()
+        logging.info(f"Done")
 
     # Clear all the data
     def clear(self):
