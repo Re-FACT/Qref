@@ -74,7 +74,7 @@ cudd: $(PREFIX_DIR)/lib/libcudd.a
 $(PREFIX_DIR)/lib/libcudd.a:
 	mkdir -p $(dir $(CUDD_SRC_DIR)) $(PREFIX_DIR)
 	@if [ ! -d "$(CUDD_SRC_DIR)" ]; then \
-		git clone --branch 3.0.0 --depth 1 https://github.com $(CUDD_SRC_DIR); \
+		git clone --branch 3.0.0 --depth 1 https://github.com/The-OpenROAD-Project/cudd.git $(CUDD_SRC_DIR); \
 	fi
 	cd $(CUDD_SRC_DIR) && \
 		autoreconf -fi && \
@@ -98,4 +98,3 @@ install: build
 
 clean:
 	rm -rf $(STA_BUILD_DIR) $(CUDD_SRC_DIR) $(PREFIX_DIR)
-
