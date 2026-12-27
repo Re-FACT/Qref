@@ -1,0 +1,53 @@
+name: Test
+
+# Only run for pull requests as we care contribution to the main
+# - There are changes in RTL files
+on:
+  pull_request:
+  push:
+    branches:
+      - 'main'
+
+jobs:
+  quick_test:
+    name: Quick tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Build OpenSTA from source
+        run: |
+          cp etc/opensta_build_utils/Makefile thirdparty/OpenSTA/
+          cd thirdparty/OpenSTA
+          make deps
+          make install
+          
+      - name: Verify OpenSTA Installation
+        run: |
+          thirdparty/OpenSTA/install/bin/sta --version
+
+      - name: Download sky130 PDK
+        uses: robinraju/release-downloader@v1
+        with:
+          repository: "Re-FACT/Qsyn"
+          tag: "v0.0.0"
+          fileName: "sky130_std_cells.tar.gz"
+          out-file-path: "etc/pdk/sky130"
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Unpack sky130 PDK
+        run: |
+          cd etc/pdk/sky130
+          tar -xzvf sky130_std_cells.tar.gz
+
+      # TODO: Use ezreg 
+      - name: Running test0
+        shell: bash
+        run: |
+          cd tests/tasks/quick_test_sky130
+          make generate_script_only
+          make clean
+          make report_fpga_timing
