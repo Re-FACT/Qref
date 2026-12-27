@@ -27,7 +27,7 @@ jobs:
           
       - name: Verify OpenSTA Installation
         run: |
-          thirdparty/OpenSTA/install/bin/sta --version
+          thirdparty/OpenSTA/install/bin/sta -version
 
       - name: Download sky130 PDK
         uses: robinraju/release-downloader@v1
