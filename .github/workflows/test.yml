@@ -55,6 +55,17 @@ jobs:
           cd etc/pdk/sky130
           tar -xzvf sky130_std_cells.tar.gz
 
+      # A dedicated Python avoids pip's 'externally-managed-environment' error
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+
+      - name: Install Python dependencies
+        run: |
+          python3 -m pip install --upgrade pip
+          python3 -m pip install -r requirement.txt
+
       # TODO: Use ezreg 
       - name: Running test0
         shell: bash
