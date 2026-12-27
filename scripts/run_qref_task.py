@@ -831,7 +831,7 @@ def report_power_summary_tasks(rpt_mgr, task_mgr):
             distr_hier_level = task_mgr.power_summary_distribution_hierarchy_level(
                 task_id
             )
-            distr_type = task_mgr.power_summary_distribution_type(task_id)
+            distr_type = task_mgr.power_summary_distribution_data_type(task_id)
             rpt_mgr.write_power_distribution(
                 task_id,
                 task_mgr.power_summary_distribution(task_id),
