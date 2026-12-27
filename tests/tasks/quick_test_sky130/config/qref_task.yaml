@@ -25,9 +25,9 @@ report_timing:
     report_file: "reports/ultimate/gl/[current_design]/clb_lut3_timing.rpt"
     path:
       from_pin:
-        - "[get_pins grid_clb_1__1_/*fle*/fle_in*]"
+        - "[get_pins grid_clb_*__*_/*fle*/fle_in*]"
       to_pin:
-        - "[get_pins grid_clb_1__1_/*fle*/*frac_logic*/frac_logic_out[1]]"
+        - "[get_pins grid_clb_*__*_/*fle*/*frac_logic*/frac_logic_out[1]]"
       max_delay: 0 #
       min_delay: 100 # [ns]
       delay_type: "comb_max" # comb_max|comb_min|setup|hold
@@ -49,9 +49,9 @@ report_timing:
     report_file: "reports/ultimate/gl/[current_design]/clb_lut4_timing.rpt"
     path:
       from_pin: 
-        - "[get_pins grid_clb_1__1_/*fle*/fle_in*]"
+        - "[get_pins grid_clb_*__*_/*fle*/fle_in*]"
       to_pin: 
-        - "[get_pins grid_clb_1__1_/*fle*/*frac_logic*/frac_logic_out[0]]"
+        - "[get_pins grid_clb_*__*_/*fle*/*frac_logic*/frac_logic_out[0]]"
       max_delay: 0 #
       min_delay: 100 # [ns]
       delay_type: "comb_max" # comb_max|comb_min|setup|hold
