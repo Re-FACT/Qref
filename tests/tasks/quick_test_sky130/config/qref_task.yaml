@@ -18,10 +18,11 @@ rc_parasitics:
   include: false
 
 report_timing:
-  - name: module_clb_lut4 # Extract timing of from LUT input to output
+  - name: module_clb_lut3 # Extract timing of from LUT input to output
+    tool: opensta
     current_design:
       - "tile_main"
-    report_file: "../reports/ultimate/gl/[current_design]/clb_lut4_timing.rpt"
+    report_file: "../reports/ultimate/gl/[current_design]/clb_lut3_timing.rpt"
     path:
       from_pin:
         - "[get_pins grid_clb_1__1_/*fle*/fle_in*]"
@@ -38,10 +39,11 @@ report_timing:
       - "sdc/tile_remove_xbar_disable_timing.tcl"
       - "sdc/tile_conkt_lut2fleout.tcl"
       - "sdc/tile_carry_disable_timing.tcl"
-  - name: module_clb_lut5 # Extract timing of from LUT input to output
+  - name: module_clb_lut4 # Extract timing of from LUT input to output
+    tool: opensta
     current_design:
       - "tile_main"
-    report_file: "../reports/ultimate/gl/[current_design]/clb_lut5_timing.rpt"
+    report_file: "../reports/ultimate/gl/[current_design]/clb_lut4_timing.rpt"
     path:
       from_pin: 
         - "[get_pins grid_clb_1__1_/*fle*/fle_in*]"
