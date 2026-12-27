@@ -1,7 +1,7 @@
 SHELL = bash
 PYTHON_EXEC ?= python3
 QREF_RUN_DIR = _work/_qref
-QREF_LOG_DIR = _/work
+QREF_LOG_DIR = _work/
 SCRIPT_DIR = ../../../scripts
 TOOL_CONFIG_DIR = ../../../etc/tool_config
 PDK_CONFIG_DIR = ../../../etc/pdk_config

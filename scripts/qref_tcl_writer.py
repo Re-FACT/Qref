@@ -3,7 +3,6 @@ import os
 # Constants
 CMD_SEARCH_PATH = "search_path"
 CMD_LINK_PATH = "link_path"
-REPORT_TYPE_AREA = "area"
 REPORT_TYPE_TIMING = "timing"
 REPORT_TYPE_BENCHMARK_TIMING = "benchmark_timing"
 REPORT_TYPE_POWER = "power"
@@ -16,12 +15,17 @@ PATH_SPEC_FALL = "fall"
 PATH_SPEC_DEFAULT = "both"
 PATH_SPEC_MAP = {PATH_SPEC_RISE: "rise_", PATH_SPEC_FALL: "fall_", PATH_SPEC_DEFAULT: ""}
 
+# Support tools
+TOOL_SNPS_PT = "snps_pt"
+TOOL_OPENSTA = "opensta"
+SUPPORTED_TOOLS = [TOOL_OPENSTA, TOOL_SNPS_PT]
 
 # Class of A general purpose QREF Tcl writer
 class QrefTclWriter:
     def __init__(self):
         # constants
         self.__CURRENT_PATH_KEYWORD_ = "[current_path]"
+        self.__tool_ = ""
         # Internal data
         self.__design_name_ = ""
         self.__time_unit_ = ""
@@ -43,6 +47,16 @@ class QrefTclWriter:
         self.__report_timing_show_details_ = True
         self.__remove_time_stamp_ = True
         self.__session_name_ = ""
+
+    def __check_valid_tool(self):
+        if self.__tool_ not in SUPPORTED_TOOLS:
+            raise Exception(
+                f"Synthesis tool '{self.__tool_}' is not in the list of supported tools.\nExpect: {SUPPORTED_TOOLS}\n"
+            )
+
+    # Set the STA tool
+    def set_tool(self, val):
+        self.__tool_ = val
 
     def set_time_unit(self, val):
         self.__time_unit_ = val
@@ -157,7 +171,11 @@ class QrefTclWriter:
 
     # Create a line of appvar
     def __write_read_db_line(self, fp, val):
-        fp.write("read_db " + val + "\n")
+        self.__check_valid_tool()
+        if self.__tool_ == TOOL_SNPS_PT:
+            fp.write("read_db " + val + "\n")
+        if self.__tool_ == TOOL_OPENSTA:
+            fp.write("read_liberty " + val + "\n")
 
     # Create a line of appvar
     def __write_read_verilog_line(self, fp, val):
@@ -313,7 +331,7 @@ class QrefTclWriter:
         return "${" + var_name + "}"
 
     # Create a line of appvar
-    def __write_report_timing_line(
+    def __write_snps_pt_report_timing_line(
         self,
         fp,
         rptf,
@@ -490,10 +508,14 @@ class QrefTclWriter:
         fp.write("exit\n")
 
     def __write_units_line(self, fp):
-        fp.write(f"set_units -time {self.__time_unit_}\n")
+        self.__check_valid_tool()
+        if self.__tool_ == TOOL_SNPS_PT:
+            fp.write(f"set_units -time {self.__time_unit_}\n")
+        if self.__tool_ == TOOL_OPENSTA:
+            fp.write(f"set_cmd_units -time {self.__time_unit_}\n")
 
     # Write content to a file
-    def write(self, fname):
+    def __write_for_snps_pt(self, fname):
         with open(fname, "w") as o_tcl_f:
             # Write appvar
             self.__write_comment_line(o_tcl_f, "Application Variables")
@@ -549,14 +571,6 @@ class QrefTclWriter:
                         self.__activities_["fname"],
                         self.__activities_["strip_path"],
                     )
-            # Report area
-            if self.__report_type_ == REPORT_TYPE_AREA:
-                self.__write_comment_line(o_tcl_f, "Report area to file")
-                self.__write_report_area_line(
-                    o_tcl_f,
-                    self.__report_area_options_["file"],
-                    self.__remove_time_stamp_,
-                )
             # Report power
             if self.__report_type_ == REPORT_TYPE_POWER:
                 self.__write_comment_line(o_tcl_f, "Update power")
@@ -585,7 +599,7 @@ class QrefTclWriter:
             # Report timing
             if self.__report_type_ == REPORT_TYPE_TIMING and self.__report_timing_options_:
                 self.__write_comment_line(o_tcl_f, "Report timing to file")
-                self.__write_report_timing_line(
+                self.__write_snps_pt_report_timing_line(
                     o_tcl_f,
                     self.__report_timing_options_["file"],
                     self.__report_timing_options_["from_pin"],
@@ -614,6 +628,116 @@ class QrefTclWriter:
                 self.__write_save_session(o_tcl_f, self.__session_name_)
             # Finish
             self.__write_exit_line(o_tcl_f)
+
+   # Write content to a file
+    def __write_for_opensta(self, fname):
+        with open(fname, "w") as o_tcl_f:
+            # Read liberty
+            self.__write_comment_line(o_tcl_f, "Read technology files")
+            for var in self.__dbs_:
+                self.__write_read_db_line(o_tcl_f, var)
+            # Read verilog
+            self.__write_comment_line(o_tcl_f, "Read design files")
+            for var in self.__netlists_:
+                self.__write_read_verilog_line(o_tcl_f, var)
+            # Link: Use the first design name. Other design names will be switched during reporting phase
+            self.__write_link_design_line(o_tcl_f, self.__design_name_)
+
+            # Write unit
+            self.__write_comment_line(o_tcl_f, "Apply the following units")
+            self.__write_units_line(o_tcl_f)
+
+            # Read spef
+            self.__write_comment_line(o_tcl_f, "Read RC parasitic files")
+            for var in self.__spefs_:
+                f_idx = self.__spefs_.index(var)
+                self.__write_read_spef_line(o_tcl_f, self.__spef_modules_[f_idx], var)
+
+            # Read sdc
+            self.__write_comment_line(o_tcl_f, "Read SDC files")
+            for var in self.__sdcs_:
+                if var.endswith(".tcl"):
+                    self.__write_source_tcl_line(o_tcl_f, var)
+                elif var.endswith(".sdc"):
+                    self.__write_read_sdc_line(o_tcl_f, var)
+                else:
+                    raise Exception("Invalid file format for sdc file. Expect postfix [sdc|tcl]!")
+            # Read activity
+            if self.__report_type_ == REPORT_TYPE_POWER:
+                self.__write_comment_line(o_tcl_f, "Read activity files")
+                if len(self.__activities_):
+                    self.__write_read_activity_line(
+                        o_tcl_f,
+                        self.__activities_["ftype"],
+                        self.__activities_["fname"],
+                        self.__activities_["strip_path"],
+                    )
+            # Report power
+            if self.__report_type_ == REPORT_TYPE_POWER:
+                self.__write_comment_line(o_tcl_f, "Update power")
+                self.__write_update_power_line(o_tcl_f)
+                self.__write_comment_line(o_tcl_f, "Report power data to file")
+                for rpt_name in self.__report_power_files_.keys():
+                    self.__write_report_power_line(
+                        o_tcl_f,
+                        self.__report_power_files_[rpt_name][0],
+                        self.__report_power_files_[rpt_name][1],
+                        self.__report_power_files_[rpt_name][2],
+                    )
+
+            # Report benchmark timing
+            if self.__report_type_ == REPORT_TYPE_BENCHMARK_TIMING:
+                self.__write_comment_line(o_tcl_f, "Update timing")
+                self.__write_update_timing_line(o_tcl_f)
+                self.__write_comment_line(o_tcl_f, "Report benchmark timing data to file")
+                for rpt_name in self.__report_benchmark_timing_files_.keys():
+                    self.__write_report_benchmark_timing_line(
+                        o_tcl_f,
+                        self.__report_benchmark_timing_files_[rpt_name][0],
+                        self.__report_benchmark_timing_files_[rpt_name][1],
+                        self.__report_benchmark_timing_files_[rpt_name][2],
+                    )
+            # Report timing
+            if self.__report_type_ == REPORT_TYPE_TIMING and self.__report_timing_options_:
+                self.__write_comment_line(o_tcl_f, "Report timing to file")
+                self.__write_opensta_report_timing_line(
+                    o_tcl_f,
+                    self.__report_timing_options_["file"],
+                    self.__report_timing_options_["from_pin"],
+                    self.__report_timing_options_["to_pin"],
+                    self.__report_timing_options_["through_pin"],
+                    self.__report_timing_options_["from_edge"],
+                    self.__report_timing_options_["to_edge"],
+                    self.__report_timing_options_["max_delay"],
+                    self.__report_timing_options_["min_delay"],
+                    self.__report_timing_options_["delay_type"],
+                    self.__report_timing_options_["clock_group"],
+                    self.__report_timing_options_["nworst"],
+                    self.__report_timing_options_["max_paths"],
+                    self.__report_timing_show_details_,
+                    self.__remove_time_stamp_,
+                )
+
+            # Add custom report commands
+            if self.__report_custom_commands_:
+                self.__write_comment_line(o_tcl_f, "Report custom commands to file")
+            for cust_cmd in self.__report_custom_commands_:
+                self.__write_report_custom_command_line(o_tcl_f, cust_cmd)
+
+            # Save session
+            if self.__session_name_:
+                self.__write_save_session(o_tcl_f, self.__session_name_)
+            # Finish
+            self.__write_exit_line(o_tcl_f)
+
+
+    # Write content to a file
+    def write(self, fname):
+        self.__check_valid_tool()
+        if self.__tool_ == TOOL_SNPS_PT:
+            self.__write_for_snps_pt(fname)
+        elif self.__tool_ == TOOL_OPENSTA:
+            self.__write_for_opensta(fname)
 
     # Clear all the data
     def clear(self):
