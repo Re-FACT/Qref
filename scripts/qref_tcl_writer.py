@@ -22,6 +22,16 @@ OPENSTA_DETAILED_REPORT_OPTS = (
     " -fields {net input_pin capacitance slew} -digits 6 -no_line_splits"
 )
 
+# PrimeTime-style columns: Point, Fanout, Cap, Trans, Incr, Path
+# The Point width must exceed the longest name, or that line's columns shift
+OPENSTA_PTPX_STYLE = """sta::set_report_path_field_order {description fanout capacitance slew incr total edge}
+sta::set_report_path_field_properties description Point 600 1
+sta::set_report_path_field_properties capacitance Cap 10 0
+sta::set_report_path_field_properties slew Trans 10 0
+sta::set_report_path_field_properties incr Incr 10 0
+sta::set_report_path_field_properties total Path 10 0
+"""
+
 # Tcl helper: map a hierarchical pin to the leaf pins connected to it inside its instance
 OPENSTA_LEAF_PINS_PROC = r"""proc inner_leaf_pins { pins } {
   set result {}
@@ -46,6 +56,41 @@ OPENSTA_LEAF_PINS_PROC = r"""proc inner_leaf_pins { pins } {
 }
 """
 
+# Tcl helper: get_pins that tolerates extra hierarchy levels
+OPENSTA_DEEP_PINS_PROC = r"""# Like get_pins, but tolerates extra hierarchy levels in front of a named level
+# (e.g. *fle*). The outermost matching instance is used, and the pin must belong
+# directly to the instance matched by the last level. A bare * is exactly one level
+proc deep_pins { pattern } {
+  set levels [split $pattern "/"]
+  set re_levels {}
+  foreach level $levels {
+    regsub -all {[][\\^$.|+(){}]} $level {\\&} level_re
+    lappend re_levels [string map [list * {[^/]*} ? {[^/]}] $level_re]
+  }
+  set re "^[lindex $re_levels 0]"
+  foreach level [lrange $levels 1 end-1] level_re [lrange $re_levels 1 end-1] {
+    if { $level ne "*" } {
+      append re "/(?:(?!${level_re}/)\[^/\]+/)*" $level_re
+    } else {
+      append re "/" $level_re
+    }
+  }
+  append re "/[lindex $re_levels end]\$"
+
+  set result {}
+  foreach pin [get_pins -quiet -hierarchical "*/[lindex $levels end]"] {
+    if { [regexp -- $re [get_full_name $pin]] } {
+      lappend result $pin
+    }
+  }
+  if { [llength $result] == 0 } {
+    puts "Error: no pins match '$pattern'"
+  } else {
+    puts "deep_pins '$pattern': [llength $result] pins, e.g. [get_full_name [lindex $result 0]]"
+  }
+  return $result
+}
+"""
 
 # Support tools
 TOOL_SNPS_PT = "snps_pt"
@@ -558,6 +603,21 @@ class QrefTclWriter:
         if remove_time_stamp:
             fp.write(f"exec /bin/sh -c \"sed -i 's/.*Date.*/--removed--/g' {rptf}\"\n")
 
+    # Write the helper procs. Call once per script, before any read_sdc/source line
+    def __write_opensta_procs(self, fp):
+        fp.write(OPENSTA_DEEP_PINS_PROC)
+        fp.write(OPENSTA_LEAF_PINS_PROC)
+
+    # Turn "[get_pins a/b]" into "[deep_pins {a/b}]". Queries with options, and
+    # patterns without a hierarchy level, are left as they are
+    def __opensta_deep_query(self, query):
+        match = re.fullmatch(r"\[get_pins\s+(?!-)\{?([^\s{}]+/[^\s{}]+?)\}?\]", query.strip())
+        if not match:
+            return query
+        # Inside braces the bus brackets must not be escaped
+        pattern = match.group(1).replace("\\[", "[").replace("\\]", "]")
+        return f"[deep_pins {{{pattern}}}]"
+
     # Build a get_pins command. Brackets of bus indices are escaped so that
     # Tcl does not execute them as commands
     def __opensta_get_pins(self, pin):
@@ -621,7 +681,7 @@ class QrefTclWriter:
             fp.write(f"set {group_var} {{}}\n")
             for query in points:
                 if query.startswith("[get_pins"):
-                    query = f"[inner_leaf_pins {query}]"
+                    query = f"[inner_leaf_pins {self.__opensta_deep_query(query)}]"
                 fp.write(f"set {group_var} [concat {group} {query}]\n")
             if points:
                 required_groups.append(group)
@@ -633,6 +693,7 @@ class QrefTclWriter:
             group = self.__tcl_var(group_var)
             fp.write(f"set {group_var} {{}}\n")
             for query in self.__opensta_pin_queries(curr_pin):
+                query = self.__opensta_deep_query(query)
                 fp.write(f"set {group_var} [concat {group} {query}]\n")
             thru_pin_groups.append(group)
             required_groups.append(group)
@@ -657,6 +718,7 @@ class QrefTclWriter:
             if min_delay >= 0:
                 fp.write(f"{indent}set_min_delay {min_delay}{endpoints}\n")
 
+        fp.write(textwrap.indent(OPENSTA_PTPX_STYLE, indent))
         cmd = "report_checks"
         if from_pin:
             cmd += f" -{PATH_SPEC_MAP[from_edge]}from {FROM_PIN_GROUP}"
@@ -686,8 +748,11 @@ class QrefTclWriter:
         if rpt_dir:
             fp.write(f'{indent}file mkdir "{rpt_dir}"\n')
         fp.write(f'{indent}{cmd} > "{rptf}"\n')
+        # Mark edges as r/f like PrimeTime, instead of ^/v
+        fp.write(indent + r"exec sed -i -e {s| \^$| r|} -e {s| v$| f|} " + f'"{rptf}"\n')
         if indent:
             fp.write("}\n")
+
 
     # Create a line of appvar
     def __write_search_path_line(self, fp):
