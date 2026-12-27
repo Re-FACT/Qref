@@ -792,29 +792,29 @@ def report_power_summary_tasks(rpt_mgr, task_mgr):
         rpt_task_id = rpt_mgr.create_power_report_task(task_mgr.power_summary_task_name(task_id))
         for ttask_id in task_mgr.power_summary_report_power_tasks(task_id):
             rpt_power_task_name = task_mgr.power_summary_report_power_task_name(task_id, ttask_id)
-            power_rpt_file = task_mgr.find_report_power_report_file(rpt_power_task_name, task_id)
-            if not power_rpt_file:
+            power_rpt_files = task_mgr.find_report_power_report_file(rpt_power_task_name, task_id)
+            if not power_rpt_files:
                 raise Exception(
                     f"Invalid task name '{rpt_power_task_name}' for report power! Please double check if it does exist in your configuration file!"
                 )
 
-            for pwr_rpt_file in power_rpt_file:
+            for pwr_rpt_file in power_rpt_files:
                 if pwr_rpt_file:
                     ppp = rpt_mgr.add_power_report_file_to_task(rpt_task_id, pwr_rpt_file)
                 else:
                     raise Exception(
                         f"Invalid task name '{rpt_power_task_name}' for report power! Please double check if it does exist in your configuration file!"
                     )
-            histogram_type = task_mgr.get_power_histogram_type(ttask_id)
+            histogram_type = task_mgr.get_power_histogram_type(task_id)
             histogram_type_hierachy_level = task_mgr.get_power_histogram_type_hierachy_level(
-                ttask_id
+                task_id
             )
             distribution_type_hierachy_level = task_mgr.get_power_distribution_type_hierachy_level(
-                ttask_id
+                task_id
             )
-            distribution_type = task_mgr.get_power_distribution_type(ttask_id)
-            csv_type_hierachy_level = task_mgr.get_power_csv_type_hierachy_level(ttask_id)
-            csv_type = task_mgr.get_power_csv_type(ttask_id)
+            distribution_type = task_mgr.get_power_distribution_type(task_id)
+            csv_type_hierachy_level = task_mgr.get_power_csv_type_hierachy_level(task_id)
+            csv_type = task_mgr.get_power_csv_type(task_id)
 
         rpt_mgr.parse_power_reports_by_task(task_id)
         if task_mgr.power_summary_histogram(task_id):
