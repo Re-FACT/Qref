@@ -1,4 +1,6 @@
 import os
+import re
+import textwrap
 
 # Constants
 CMD_SEARCH_PATH = "search_path"
@@ -910,6 +912,8 @@ class QrefTclWriter:
    # Write content to a file
     def __write_for_opensta(self, fname):
         with open(fname, "w") as o_tcl_f:
+            # Include utility functions
+            self.__write_opensta_procs(o_tcl_f)
             # Read liberty
             self.__write_comment_line(o_tcl_f, "Read technology files")
             for var in self.__dbs_:
