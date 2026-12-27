@@ -22,7 +22,7 @@ report_timing:
       - "tile_9__clb_id14_"
       - "tile_12__clb_id15_"
       - "tile_13__clb_id16_"
-    report_file: "reports/ultimate/gl/[current_design]/clb_lut3_timing.rpt"
+    report_file: "reports/opensta_raw/gl/[current_design]/clb_lut3_timing.rpt"
     path:
       from_pin:
         - "[get_pins grid_clb_*__*_/*fle*/fle_in*]"
@@ -46,7 +46,7 @@ report_timing:
       - "tile_9__clb_id14_"
       - "tile_12__clb_id15_"
       - "tile_13__clb_id16_"
-    report_file: "reports/ultimate/gl/[current_design]/clb_lut4_timing.rpt"
+    report_file: "reports/opensta_raw/gl/[current_design]/clb_lut4_timing.rpt"
     path:
       from_pin: 
         - "[get_pins grid_clb_*__*_/*fle*/fle_in*]"
@@ -63,3 +63,44 @@ report_timing:
       - "sdc/tile_remove_xbar_disable_timing.tcl"
       - "sdc/tile_conkt_lut2fleout.tcl"
       - "sdc/tile_carry_disable_timing.tcl"
+
+timing_summary:
+  - name: LUT3_DELAY # This will be the name appear in the summary file (.yaml or .csv). In csv, always show min, max, average. 
+    distribution: # Report distribution of the timing paths 
+      table: "./reports/summary/timing/distribution/clb_lut3_dist.csv"
+      histogram: "./reports/summary/timing/histogram/clb_lut3_dist.png"
+    yaml:
+      name: "./reports/summary/timing/arch_var/clb.yaml"
+      append: false
+      variable:
+        - "LUT3_DELAY"
+      timing_data: "arrival time" # In the summary file (.yaml) show the Tarrival across the reports. Alternatives are [required time|slack] 
+      data_type: "Max" # In the summary file (.yaml) show the maximum values of timing across all the reports. Alternatives are [Average|Min] 
+    csv:
+      name: "./reports/summary/timing/table/clb.csv"
+      append: true
+      variable:
+        - "in->lut3.out"
+      timing_data: "arrival time" # In the summary file (.yaml) show the Tarrival across the reports. Alternatives are [required time|slack] 
+    timing_tasks: # Define the name of report timing tasks from which this summary (.csv) should extract timing 
+      - "module_clb_lut3"
+  - name: LUT4_DELAY # This will be the name appear in the summary file (.yaml or .csv). In csv, always show min, max, average. 
+    distribution: # Report distribution of the timing paths 
+      table: "./reports/summary/timing/distribution/clb_lut4_dist.csv"
+      histogram: "./reports/summary/timing/histogram/clb_lut4_dist.png"
+    yaml:
+      name: "./reports/summary/timing/arch_var/clb.yaml"
+      append: true
+      variable:
+        - "LUT4_DELAY"
+      timing_data: "arrival time" # In the summary file (.yaml) show the Tarrival across the reports. Alternatives are [required time|slack] 
+      data_type: "Max" # In the summary file (.yaml) show the maximum values of timing across all the reports. Alternatives are [Average|Min] 
+    csv:
+      name: "./reports/summary/timing/table/clb.csv"
+      append: true
+      variable:
+        - "in->lut4.out"
+      timing_data: "arrival time" # In the summary file (.yaml) show the Tarrival across the reports. Alternatives are [required time|slack] 
+    timing_tasks: # Define the name of report timing tasks from which this summary (.csv) should extract timing 
+      - "module_clb_lut4"
+
