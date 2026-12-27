@@ -18,13 +18,25 @@ jobs:
         with:
           submodules: recursive
 
-      - name: Build OpenSTA from source
+      # The Makefile is copied first so that its 'deps' target is available
+      - name: Install OpenSTA build dependencies
         run: |
           cp etc/opensta_build_utils/Makefile thirdparty/OpenSTA/
-          cd thirdparty/OpenSTA
-          make deps
-          make install
-          
+          make -C thirdparty/OpenSTA deps
+
+      # Installs ccache, restores its cache and saves it when the job ends
+      - name: Set up ccache
+        uses: hendrikmuhs/ccache-action@v1.2
+        with:
+          key: opensta-${{ runner.os }}
+          max-size: 500M
+          create-symlink: true # route gcc/g++ through ccache
+
+      - name: Build OpenSTA from source
+        run: |
+          make -C thirdparty/OpenSTA install
+          ccache -s
+
       - name: Verify OpenSTA Installation
         run: |
           thirdparty/OpenSTA/install/bin/sta -version
