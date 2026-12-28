@@ -22,6 +22,10 @@ Each task should constain the following information.
 
   .. note:: Use keyword  ``[current_task_name]`` in the path to customize the report file name. For example, when applied to name="cbx", "./report/[current_task_name]/area.rpt" will be converted to "./report/cbx/area.rpt"
 
+.. option:: tool="<string>"
+
+  Specify the name of the STA tool to be used in the report timing task. Must be a valid tool name in the tool configuration file.
+
 .. option:: current_design="<string>"
 
   Specify the list of design names which the report timing task should consider. It is not necessary to be the top-level module.
