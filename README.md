@@ -1,4 +1,4 @@
-# Quality of Result Extraction Framework (Qref) for eFPGA netlists
+# Quality of Result Extraction Framework (Qref) for eFPGA netlists <img src="./docs/source/appendix/qref_logo_small_compressed.png" width="400" align="right">
 
 [![Test](https://github.com/Re-FACT/Qref/actions/workflows/test.yml/badge.svg)](https://github.com/Re-FACT/Qref/actions/workflows/test.yml)
 [![Code Format](https://github.com/Re-FACT/Qref/actions/workflows/format.yaml/badge.svg)](https://github.com/Re-FACT/Qref/actions/workflows/format.yaml)
