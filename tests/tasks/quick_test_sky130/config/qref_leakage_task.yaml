@@ -35,7 +35,7 @@ report_power:
       power_x_transition_derate_factor: 0.5
       power_match_state_for_logic_x: 0
     sdc: # Load before running power analysis. switching activity can be define here as well.
-      - "sdc/set_leakage_mode.tcl"
+      - "sdc/leakage_power_sdc/set_leakage_mode.tcl"
     reports:
       - name: power_by_cell
         path: "reports/opensta_raw/gl/[current_design]/leakage_by_cell.rpt"
