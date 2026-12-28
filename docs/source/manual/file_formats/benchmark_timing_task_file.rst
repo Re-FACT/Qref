@@ -3,9 +3,12 @@
 Task File - Benchmark Timing (.yaml)
 ====================================
 
-.. note:: This part only includes specific syntax for benchmark timing analysis. You still need common syntax to complete a task file. See details in :ref:`file_format_task_file`
+.. note:: This section describes the syntax specific to benchmark timing
+   analysis. The common task file configuration is also required. See
+   :ref:`file_format_task_file` for details.
 
-An example of file designed for report benchmark timing is shown as follows.
+The following example illustrates a benchmark timing task and its associated
+timing summary.
 
 .. literalinclude:: example_report_benchmark_timing_summary_task.yaml
   :language: yaml
@@ -13,76 +16,150 @@ An example of file designed for report benchmark timing is shown as follows.
 Report Benchmark Timing Tasks
 -----------------------------
 
-Report benchmark timing tasks should be defined under the ``report_benchmark_timing`` section.
-Each task should constain the following information.
+Define benchmark timing tasks under the ``report_benchmark_timing`` section.
+Each task specifies the design modules, mapped benchmarks, STA tool, bitstream,
+constraints, and reports to be generated.
 
 .. option:: name="<string>"
 
-  Specify the unique name for this report power task. The name will be used to create runtime directory
+  Specify a unique name for the benchmark timing task. This name is used to
+  create the task's runtime directory and can be referenced by timing summary
+  tasks.
 
 .. option:: tool="<string>"
 
-  Specify the name of the STA tool to be used in the report timing task. Must be a valid tool name in the tool configuration file.
+  Specify the STA tool used for timing analysis. The tool name must be
+  defined in the tool configuration file (e.g., ``opensta``).
 
-.. option:: design="<string>"
+.. option:: design="<list>"
 
-  Specify the design name which the report power task should consider. It is not necessary to be the top-level module
+  Specify the list of design modules to analyze. A module does not have to be
+  the top-level module of the netlist.
+
+  .. code-block:: yaml
+
+    design:
+      - "fpga_top"
 
 .. option:: benchmark="<string>"
 
-  Specify a list of the HDL design name that have been mapped to the FPGA 
+  Specify the mapped HDL benchmark to analyze (e.g., ``and2``). The benchmark
+  name can be referenced using the ``[current_benchmark]`` keyword in paths.
 
-.. note:: Bitstream file may be required in both time-based analysis to help convergency and averaged analysis to infer switching activities!
+Bitstream
+^^^^^^^^^
+
+The ``bitstream`` section specifies the base and value bitstream files used
+to configure the FPGA for the mapped benchmark.
+
+.. code-block:: yaml
+
+  bitstream:
+    base: "sdc/benchmark_timing_sdc/base_bitstream.xml.gz"
+    value: "sdc/benchmark_timing_sdc/[current_benchmark]_bitstream.xml.gz"
 
 .. option:: base="<string>"
 
-  Specify the base bitstream file that is generated for the mapped HDL design. Only the XML-based bitstream file is considered.
+  Specify the path to the base bitstream generated for the mapped HDL design.
+  Only XML-based bitstream files are supported.
 
-  .. note:: The gzipped XML-based bitstream file is also supported!
+  .. note:: Gzip-compressed XML bitstream files (``.xml.gz``) are also
+     supported.
 
 .. option:: value="<string>"
 
-  Specify the bitstream file which contains values only for for the mapped HDL design. Only the XML-based bitstream file is considered.
+  Specify the path to the bitstream containing the configuration values for
+  the mapped HDL benchmark. Only XML-based bitstream files are supported.
+
+Constraints
+^^^^^^^^^^^
+
+Use the ``sdc`` section to specify the constraint files to be sourced for
+the timing analysis. Both ``.sdc`` and ``.tcl`` files are supported.
+
+.. code-block:: yaml
+
+  sdc:
+    - "sdc/benchmark_timing_sdc/constrain_io.sdc"
+    - "sdc/benchmark_timing_sdc/disable_config.tcl"
 
 Reports
 -------
 
-In each step, the output reports should be defined under the ``reports`` section.
-Each report should contain the following information
+Define the output reports under the ``reports`` section of each benchmark
+timing task. Each report specifies a unique name, an output path, and a list
+of commands to execute.
 
 .. option:: name="<string>"
 
-  Specify the unique name for this save data.
+  Specify a unique name for the report within the task. This name is used
+  when referencing the report in a timing summary task.
 
 .. option:: path="<string>"
 
-  Specify the path to the output file
+  Specify the output report file path. The following reserved keywords can
+  be used to customize the path:
 
-  .. code-block::
-   
-    path: "reports/[current_task_name]/[current_benchmark]_by_hierarchy.rpt"
-  
-  .. note:: Here [current_task_name] and [current_benchmark] refer to the current task name under report power,
+  - ``[current_task_name]``: the name of the current benchmark timing task.
+  - ``[current_benchmark]``: the name of the current mapped benchmark.
+
+  .. code-block:: yaml
+
+    path: "reports/benchmark_timing/gl/[current_task_name]/[current_benchmark]_sta.rpt"
 
 .. option:: command="<list>"
 
-  List the commands to run in Qref when creating a report file. The commands will be executed serially.
-  For example,
+  Specify the commands to execute sequentially when generating the report.
+  The commands must be supported by the selected STA tool.
 
-.. code-block::
+  For example, the following OpenSTA command generates a detailed timing
+  report with expanded clock paths, net and pin information, capacitance,
+  and slew, using six decimal places:
 
-  command:
-    - "report_timing -nosplit"
+  .. code-block:: yaml
 
-.. note:: You may use the keyword ``[current_path]`` to replace the ``path`` in the commands. For example,In the current example, this means and2_dynamic
+    command:
+      - "report_checks -format full_clock_expanded -fields {net input_pin capacitance slew} -digits 6 -no_line_splits"
+
+  The keyword ``[current_path]`` may be used in commands to refer to the
+  current report path.
 
 .. option:: remove_time_stamp="<bool>"
 
-  Remove the time stamp in the resulting report files.
-
+  Specify whether to remove the timestamp from the generated report file.
 
 Timing Summary Tasks
 --------------------
 
-Report timing summary tasks should be defined under the ``timing_summary`` section.
-Refer to the :ref:`file_format_timing_task_file_timing_summary` for details
+Define timing summary tasks under the ``timing_summary`` section to extract
+timing data from benchmark timing reports.
+
+For benchmark timing reports, use ``benchmark_timing_tasks`` to reference
+the reports. Each reference uses the following format:
+
+.. code-block:: text
+
+  <task_name>.<design_name>.<report_name>
+
+For example, the following summary references the ``timing`` report for
+``fpga_top`` generated by the ``and2_sta`` task:
+
+.. code-block:: yaml
+
+  timing_summary:
+    - name: sta
+      csv:
+        name: "reports/gl/and2_sta/table/summary.csv"
+        variable:
+          - "and2"
+        timing_data: "arrival time"
+      report_parser:
+        allow_unconstrained_path: true
+      benchmark_timing_tasks:
+        - "and2_sta.fpga_top.timing"
+
+Set ``report_parser.allow_unconstrained_path`` to ``true`` when the report
+may contain unconstrained paths without data required time or slack.
+
+See :ref:`file_format_timing_task_file_timing_summary` for the complete
+syntax of timing summary tasks.
