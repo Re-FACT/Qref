@@ -21,6 +21,7 @@ units:
 
 report_benchmark_timing:
   - name: and2_sta
+    tool: opensta
     design:
       - "fpga_top"
     benchmark: "and2"
