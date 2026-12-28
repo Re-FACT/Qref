@@ -12,7 +12,7 @@ netlist:
 
 # Custom time unit
 units:
-  time: ps
+  time: ns
 
 rc_parasitics:
   root: "./spef"
