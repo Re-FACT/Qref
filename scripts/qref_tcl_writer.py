@@ -1090,8 +1090,6 @@ class QrefTclWriter:
 
             # Report benchmark timing
             if self.__report_type_ == REPORT_TYPE_BENCHMARK_TIMING:
-                self.__write_comment_line(o_tcl_f, "Update timing")
-                self.__write_update_timing_line(o_tcl_f)
                 self.__write_comment_line(o_tcl_f, "Report benchmark timing data to file")
                 for rpt_name in self.__report_benchmark_timing_files_.keys():
                     self.__write_opensta_report_benchmark_timing_line(
