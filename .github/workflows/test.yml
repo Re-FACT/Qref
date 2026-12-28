@@ -78,3 +78,6 @@ jobs:
           make generate_report_leakage_script_only
           make report_fpga_leakage
           make generate_leakage_summary
+          make generate_report_config_power_script_only
+          make report_fpga_config_power
+          make generate_config_power_summary
