@@ -521,11 +521,11 @@ class QrefTclWriter:
             fp.write(f"log_begin {fpath}\n")
         for cmd in cmds:
             fp.write(cmd.replace(self.__CURRENT_PATH_KEYWORD_, fpath) + "\n")
+        if not file_in_cmd:
+            fp.write("log_end\n")
         # Mark edges as r/f like PrimeTime, instead of ^/v
         if no_ts:
             fp.write(r"exec sed -i -e {s| \^$| r|} -e {s| v$| f|} " + f'"{fpath}"\n')
-        if not file_in_cmd:
-            fp.write("log_end\n")
 
     # Create a line of report_power
     # no_ts is unused: OpenSTA reports have no date line to remove
