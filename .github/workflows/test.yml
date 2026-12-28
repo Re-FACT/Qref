@@ -81,3 +81,12 @@ jobs:
           make generate_report_config_power_script_only
           make report_fpga_config_power
           make generate_config_power_summary
+
+      - name: Running test1
+        shell: bash
+        run: |
+          cd tests/tasks/benchmark_sta_sky130
+          make clean
+          make generate_report_benchmark_timing_script_only
+          make report_fpga_benchmark_timing
+          make generate_benchmark_timing_summary
