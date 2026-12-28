@@ -1,0 +1,51 @@
+technology:
+  # Must be a valid corner defined in the pdk configuration file
+  corner: tt_025C_1v80
+  
+netlist:
+  root: "./netlist"
+  exclude:
+    - "fabric_netlists.v"
+    - "sky130_fd_sc_hd.v"
+  type: gl
+  on_chip_variation: false
+
+rc_parasitics:
+  root: "./spef"
+  include: false
+
+report_benchmark_timing:
+  - name: and2_sta
+    design:
+      - "fpga_top"
+    benchmark: "and2"
+    bitstream:
+      base: "sdc/base_bitstream.xml.gz"
+      value: "sdc/[current_benchmark]_bitstream.xml.gz"
+    sdc:
+      - "custom_sdc/constrain_io.sdc"
+      - "custom_sdc/disable_config.tcl"
+    reports:
+      - name: timing
+        path: "reports/benchmark_timing/gl/[current_task_name]/[current_benchmark]_sta.rpt"
+        # Format the timing report to be similar than PTPX
+        command:
+          - "report_checks -format full_clock_expanded -fields {net input_pin capacitance slew} -digits 6 -no_line_splits"
+          - "exec sed -i -e {s| \^$| r|} -e {s| v$| f|}"
+        remove_time_stamp: true
+
+timing_summary:
+  - name: sta # This will be the name appear in the summary file (.yaml or .csv). In csv, always show min, max, average. 
+    distribution: # Report distribution of the timing paths 
+      table: "summary/sta_dist.csv"
+      histogram: "histogram/sta_dist.png"
+      barchart: "barchart/sta_bar.png"
+    csv: # If not append to any existing file, a head row will be included. Otherwise, only data row is included
+      name: "table/summary.csv"
+      variable: # Min., Max., and Average numbers will be written (sequence matters)
+        - "and2"
+      timing_data: "arrival time" # In the summary file (.csv) show the Tarrival across the reports. Alternatives are [required time|slack]
+    report_parser:
+      allow_unconstrained_path: true # If not specified, assume all the paths in the timing report are constrained. As result, date required time and slack should be included. When enabled, data required time and slack are not necessary in the timing reports. By default, the data required time is set to 0
+    benchmark_timing_tasks: # Define the name of report timing tasks from which this summary (.csv) should extract timing 
+      - "and2_sta.fpga_top.timing"
