@@ -10,6 +10,10 @@ netlist:
   type: gl
   on_chip_variation: false
 
+# Custom time unit
+units:
+  time: ps
+
 rc_parasitics:
   root: "./spef"
   include: false
