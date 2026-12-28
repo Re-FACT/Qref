@@ -14,17 +14,22 @@ rc_parasitics:
   root: "./spef"
   include: false
 
+# Custom time unit
+# This testcase is based on a 130nm PDK. Time unit of ns is fine. If the PDK is 40nm or below, should use the default unit of ps
+units:
+  time: ns
+
 report_benchmark_timing:
   - name: and2_sta
     design:
       - "fpga_top"
     benchmark: "and2"
     bitstream:
-      base: "sdc/base_bitstream.xml.gz"
-      value: "sdc/[current_benchmark]_bitstream.xml.gz"
+      base: "sdc/benchmark_timing_sdc/base_bitstream.xml.gz"
+      value: "sdc/benchmark_timing_sdc/[current_benchmark]_bitstream.xml.gz"
     sdc:
-      - "custom_sdc/constrain_io.sdc"
-      - "custom_sdc/disable_config.tcl"
+      - "sdc/benchmark_timing_sdc/constrain_io.sdc"
+      - "sdc/benchmark_timing_sdc/disable_config.tcl"
     reports:
       - name: timing
         path: "reports/benchmark_timing/gl/[current_task_name]/[current_benchmark]_sta.rpt"

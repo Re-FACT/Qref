@@ -10,11 +10,6 @@ netlist:
   type: gl
   on_chip_variation: false
 
-# Custom time unit
-# This testcase is based on a 130nm PDK. Time unit of ns is fine. If the PDK is 40nm or below, should use the default unit of ps
-units:
-  time: ns
-
 rc_parasitics:
   root: "./spef"
   include: false
