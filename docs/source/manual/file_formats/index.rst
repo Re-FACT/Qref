@@ -12,7 +12,9 @@ Qref widely uses YAML format for interchangable files
 
    task_file
 
-   area_task_file
+   tool_config_file
+
+   pdk_config_file
 
    timing_task_file
 

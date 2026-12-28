@@ -10,24 +10,9 @@ The task file contains essential information required to set up Qref scripts.
 Due to various purpose on Qref, this part includes only commonly used syntax. 
 For specific task objective, please find details in 
 
-- Area analysis: :ref:`file_format_area_task_file`
 - Timing analysis: :ref:`file_format_timing_task_file`
+- Benchmark-related timing analysis: :ref:`file_format_benchmark_timing_task_file`
 - Power analysis: :ref:`file_format_power_task_file`
-
-Device-related Syntax
----------------------
-
-Device-related information should be defined under the ``device`` section
-
-.. option:: name="<string>"
-
-  A unique name of the eFPGA device.
-
-.. option:: version="<string>"
-
-  An unique version of the eFPGA device 
-
-.. note:: The device name and version are pre-defined. If you are not clear, please ask your manager.
 
 Unit-related Syntax
 -------------------
@@ -49,20 +34,11 @@ Technology-related Syntax
 
 Technology-related information should be defined under the ``technology`` section
 
-.. option:: root="<string>"
-
-  Define the root directory of a PDK. Suggest to use absolute path when running a local test. 
-
 .. option:: corner="<string>"
 
-  Specify the corner to be considered for process variations. Can be 
+  Specify the corner to be considered for process variations.
 
-  - ``tt``: typical-typical
-  - ``tt85c``: typical-typical corner at the highest temperature required by commercial standard
-  - ``bc``: best case
-  - ``wc``: worst case
-
-  .. note:: The corner names are pre-defined. It is different from the given names in PDKs. If you are not clear, please ask your manager.
+  .. note:: The corner names are pre-defined. It is different from the given names in PDKs. If you are not clear, please check the PDK configuration file that you are using.
 
 .. option:: pvt="<string>"
 
