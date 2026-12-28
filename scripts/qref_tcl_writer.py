@@ -510,7 +510,7 @@ class QrefTclWriter:
         fp.write(f"{readers[ftype]}{scope} {fname}\n")
 
     # Write report commands, collecting their output in fpath
-    def __write_opensta_report_block(self, fp, fpath, cmds):
+    def __write_opensta_report_block(self, fp, fpath, cmds, no_ts):
         self.__write_comment_line(fp, "Create directories if not exist")
         if os.path.dirname(fpath):
             fp.write(f"file mkdir {os.path.dirname(fpath)}\n")
@@ -521,20 +521,20 @@ class QrefTclWriter:
             fp.write(f"log_begin {fpath}\n")
         for cmd in cmds:
             fp.write(cmd.replace(self.__CURRENT_PATH_KEYWORD_, fpath) + "\n")
+        # Mark edges as r/f like PrimeTime, instead of ^/v
+        if no_ts:
+            fp.write(r"exec sed -i -e {s| \^$| r|} -e {s| v$| f|} " + f'"{fpath}"\n')
         if not file_in_cmd:
             fp.write("log_end\n")
 
     # Create a line of report_power
     # no_ts is unused: OpenSTA reports have no date line to remove
     def __write_opensta_report_power_line(self, fp, fpath, cmds, no_ts):
-        self.__write_opensta_report_block(fp, fpath, cmds)
+        self.__write_opensta_report_block(fp, fpath, cmds, no_ts)
 
     # Create a line of benchmark timing report
     def __write_opensta_report_benchmark_timing_line(self, fp, fpath, cmds, no_ts):
-        self.__write_opensta_report_block(fp, fpath, cmds)
-
-    def __write_opensta_report_custom_command_line(self, fp, cmd):
-        self.__write_opensta_report_block(fp, cmd["report"], [cmd["command"]])
+        self.__write_opensta_report_block(fp, fpath, cmds, no_ts)
 
     # Extract the variable name from a string. For example, variable ${a} -> a
     def __extract_tcl_var_name(self, var):

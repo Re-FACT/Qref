@@ -37,7 +37,6 @@ report_benchmark_timing:
         # Format the timing report to be similar than PTPX
         command:
           - "report_checks -format full_clock_expanded -fields {net input_pin capacitance slew} -digits 6 -no_line_splits"
-          - "exec sed -i -e {s| \\^$| r|} -e {s| v$| f|}"
         remove_time_stamp: true
 
 timing_summary:
