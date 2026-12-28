@@ -530,6 +530,8 @@ class QrefTclWriter:
     # Create a line of report_power
     # no_ts is unused: OpenSTA reports have no date line to remove
     def __write_opensta_report_power_line(self, fp, fpath, cmds, no_ts):
+        indent = ""
+        fp.write(textwrap.indent(OPENSTA_PTPX_STYLE, indent))
         self.__write_opensta_report_block(fp, fpath, cmds, no_ts)
 
     # Create a line of benchmark timing report
