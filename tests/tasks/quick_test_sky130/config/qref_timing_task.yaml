@@ -35,10 +35,10 @@ report_timing:
       nworst: 100
       max_paths: 100
     sdc:
-      - "sdc/tile_disable_timing.sdc"
-      - "sdc/tile_remove_xbar_disable_timing.tcl"
-      - "sdc/tile_conkt_lut2fleout.tcl"
-      - "sdc/tile_carry_disable_timing.tcl"
+      - "sdc/clb_timing_sdc/tile_disable_timing.sdc"
+      - "sdc/clb_timing_sdc/tile_remove_xbar_disable_timing.tcl"
+      - "sdc/clb_timing_sdc/tile_conkt_lut2fleout.tcl"
+      - "sdc/clb_timing_sdc/tile_carry_disable_timing.tcl"
   - name: module_clb_lut4 # Extract timing of from LUT input to output
     tool: opensta
     current_design:
@@ -59,10 +59,10 @@ report_timing:
       nworst: 100
       max_paths: 100
     sdc:
-      - "sdc/tile_disable_timing.sdc"
-      - "sdc/tile_remove_xbar_disable_timing.tcl"
-      - "sdc/tile_conkt_lut2fleout.tcl"
-      - "sdc/tile_carry_disable_timing.tcl"
+      - "sdc/clb_timing_sdc/tile_disable_timing.sdc"
+      - "sdc/clb_timing_sdc/tile_remove_xbar_disable_timing.tcl"
+      - "sdc/clb_timing_sdc/tile_conkt_lut2fleout.tcl"
+      - "sdc/clb_timing_sdc/tile_carry_disable_timing.tcl"
 
 timing_summary:
   - name: LUT3_DELAY # This will be the name appear in the summary file (.yaml or .csv). In csv, always show min, max, average. 

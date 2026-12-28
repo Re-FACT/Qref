@@ -510,7 +510,7 @@ class QrefTclWriter:
         fp.write(f"{readers[ftype]}{scope} {fname}\n")
 
     # Write report commands, collecting their output in fpath
-    def __write_opensta_report_block(self, fp, fpath, cmds):
+    def __write_opensta_report_block(self, fp, fpath, cmds, no_ts):
         self.__write_comment_line(fp, "Create directories if not exist")
         if os.path.dirname(fpath):
             fp.write(f"file mkdir {os.path.dirname(fpath)}\n")
@@ -523,18 +523,20 @@ class QrefTclWriter:
             fp.write(cmd.replace(self.__CURRENT_PATH_KEYWORD_, fpath) + "\n")
         if not file_in_cmd:
             fp.write("log_end\n")
+        # Mark edges as r/f like PrimeTime, instead of ^/v
+        if no_ts:
+            fp.write(r"exec sed -i -e {s| \^$| r|} -e {s| v$| f|} " + f'"{fpath}"\n')
 
     # Create a line of report_power
     # no_ts is unused: OpenSTA reports have no date line to remove
     def __write_opensta_report_power_line(self, fp, fpath, cmds, no_ts):
-        self.__write_opensta_report_block(fp, fpath, cmds)
+        self.__write_opensta_report_block(fp, fpath, cmds, no_ts)
 
     # Create a line of benchmark timing report
     def __write_opensta_report_benchmark_timing_line(self, fp, fpath, cmds, no_ts):
-        self.__write_opensta_report_block(fp, fpath, cmds)
-
-    def __write_opensta_report_custom_command_line(self, fp, cmd):
-        self.__write_opensta_report_block(fp, cmd["report"], [cmd["command"]])
+        indent = ""
+        fp.write(textwrap.indent(OPENSTA_PTPX_STYLE, indent))
+        self.__write_opensta_report_block(fp, fpath, cmds, no_ts)
 
     # Extract the variable name from a string. For example, variable ${a} -> a
     def __extract_tcl_var_name(self, var):
@@ -1090,8 +1092,6 @@ class QrefTclWriter:
 
             # Report benchmark timing
             if self.__report_type_ == REPORT_TYPE_BENCHMARK_TIMING:
-                self.__write_comment_line(o_tcl_f, "Update timing")
-                self.__write_update_timing_line(o_tcl_f)
                 self.__write_comment_line(o_tcl_f, "Report benchmark timing data to file")
                 for rpt_name in self.__report_benchmark_timing_files_.keys():
                     self.__write_opensta_report_benchmark_timing_line(

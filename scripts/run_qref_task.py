@@ -475,8 +475,6 @@ def generate_benchmark_sta_task_bitstream_sdc(
     sdc_mgr.set_input_bitstream_value_file(
         task_mgr.report_benchmark_timing_bitstream_value_file(sta_task, curr_design)
     )
-    sdc_mgr.set_device_name(task_mgr.device_name())
-    sdc_mgr.set_device_version(task_mgr.device_version())
     sdc_mgr.set_output_sdc_file(sdc_fname)
     status = sdc_mgr.run_bitstream2sdc()
     if status:
@@ -671,7 +669,7 @@ def setup_job_manager_with_report_benchmark_timing_tasks(
                 curr_tool,
                 no_spef,
             )
-            job_mgr.set_tcl_script(job_name, tcl_fname)
+            job_mgr.set_tcl_script(job_name, tcl_fpath)
             # Config the tool, binary and args for the current job
             cust_args = {}
             cust_args[qref_tool_manager.RUNTIME_SCRIPT_KEYWORD] = [str(os.path.abspath(tcl_fpath))]
