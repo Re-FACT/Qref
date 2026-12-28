@@ -42,11 +42,11 @@ report_benchmark_timing:
 timing_summary:
   - name: sta # This will be the name appear in the summary file (.yaml or .csv). In csv, always show min, max, average. 
     distribution: # Report distribution of the timing paths 
-      table: "summary/sta_dist.csv"
-      histogram: "histogram/sta_dist.png"
-      barchart: "barchart/sta_bar.png"
+      table: "reports/gl/and2_sta/summary/sta_dist.csv"
+      histogram: "reports/gl/and2_sta/histogram/sta_dist.png"
+      barchart: "reports/gl/and2_sta/barchart/sta_bar.png"
     csv: # If not append to any existing file, a head row will be included. Otherwise, only data row is included
-      name: "table/summary.csv"
+      name: "reports/gl/and2_sta/table/summary.csv"
       variable: # Min., Max., and Average numbers will be written (sequence matters)
         - "and2"
       timing_data: "arrival time" # In the summary file (.csv) show the Tarrival across the reports. Alternatives are [required time|slack]
