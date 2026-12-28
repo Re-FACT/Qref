@@ -6,13 +6,18 @@ How to Compile
 Supported Operating Systems
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-Qref is built for Linux system only with EDA tools
+Qref is built for cross-platform:
 
-- Ubuntu
-- CentOS
-- RedHat
+- Windows
+- Linux
+- MacOS
 
-It might work with earlier versions and other distributions.
+It supports the following STA tool
+
+- `OpenSTA <https://github.com/parallaxsw/OpenSTA>`__ (require version 3.x)
+- Synopsys Design Compiler
+
+Note that some STA tool is not available on Windows, MacOS or some Linux distribution.
 
 Build Steps
 ~~~~~~~~~~~
