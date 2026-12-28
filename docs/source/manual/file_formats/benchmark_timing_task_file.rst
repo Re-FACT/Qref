@@ -20,6 +20,10 @@ Each task should constain the following information.
 
   Specify the unique name for this report power task. The name will be used to create runtime directory
 
+.. option:: tool="<string>"
+
+  Specify the name of the STA tool to be used in the report timing task. Must be a valid tool name in the tool configuration file.
+
 .. option:: design="<string>"
 
   Specify the design name which the report power task should consider. It is not necessary to be the top-level module
@@ -81,4 +85,4 @@ Timing Summary Tasks
 --------------------
 
 Report timing summary tasks should be defined under the ``timing_summary`` section.
-Refer to the :ref:`x`file_format_timing_task_file_timing_summary` for details
+Refer to the :ref:`file_format_timing_task_file_timing_summary` for details

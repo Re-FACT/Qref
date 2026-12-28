@@ -11,6 +11,7 @@ Due to various purpose on Qref, this part includes only commonly used syntax.
 For specific task objective, please find details in 
 
 - Timing analysis: :ref:`file_format_timing_task_file`
+- Benchmark-related timing analysis: :ref:`file_format_benchmark_timing_task_file`
 - Power analysis: :ref:`file_format_power_task_file`
 
 Unit-related Syntax

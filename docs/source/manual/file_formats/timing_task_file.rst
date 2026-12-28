@@ -3,22 +3,22 @@
 Task File - Timing (.yaml)
 ==========================
 
-.. note:: This part only includes specific syntax for area analysis. You still need common syntax to complete a task file. See details in :ref:`file_format_task_file`
+.. note:: This part only includes specific syntax for timing analysis. You still need common syntax to complete a task file. See details in :ref:`file_format_task_file`
 
 An example of file designed for report timing tasks is shown as follows.
 
 .. literalinclude:: example_report_timing_task.yaml
   :language: yaml
 
-Report-timing Tasks
+Report Timing Tasks
 -------------------
 
-Report-timing tasks should be defined under the ``report_timing`` section.
-Each task should constain the following information.
+Report timing tasks should be defined under the ``report_timing`` section.
+Each task should contain the following information.
 
 .. option:: name="<string>"
 
-  Specify the unique name for this report timing task. The name will be used to create runtime directory
+  Specify the unique name for this report timing task. The name is used to create the runtime directory.
 
   .. note:: Use keyword  ``[current_task_name]`` in the path to customize the report file name. For example, when applied to name="cbx", "./report/[current_task_name]/area.rpt" will be converted to "./report/cbx/area.rpt"
 
@@ -26,9 +26,9 @@ Each task should constain the following information.
 
   Specify the name of the STA tool to be used in the report timing task. Must be a valid tool name in the tool configuration file.
 
-.. option:: current_design="<string>"
+.. option:: current_design="<list>"
 
-  Specify the list of design names which the report timing task should consider. It is not necessary to be the top-level module.
+  Specify the list of design names to analyze. Each name identifies a module in the netlist; it need not be the top-level module.
   For example,
 
 .. code-block:: yaml
@@ -55,15 +55,15 @@ User can define the timing paths with details starting point, ending points, bas
 
   Specify the path to output report file by Qref. When there are multiple design names, a report file path without keyword ``[current_design]`` will result in all the timing results are in the same file. Use the keyword ``[current_design]`` to separate the timing results into individual files
 
-  .. note:: Use keyword ``[current_design]`` in the path to customize the report file name. For example, when applied to ``current_design=tileA", ``./report/[current_design]_area.rpt" will be converted to ``./report/tileA_area.rpt"
+  .. note:: Use keyword ``[current_design]`` in the path to customize the report file name. For example, when ``current_design`` is ``tileA``, ``./report/[current_design]_timing.rpt`` will be converted to ``./report/tileA_timing.rpt``
 
-  .. note:: Use keyword ``[netlist_type]`` in the path to customize the report file name. For example, when ``gl`` is defined as the type of netlist (see details in :ref:`file_format_task_file_netlist_section`), ``./report/[netlist_type]/area.rpt" will be converted to ``./report/gl/area.rpt"
+  .. note:: Use keyword ``[netlist_type]`` in the path to customize the report file name. For example, when ``gl`` is defined as the type of netlist (see details in :ref:`file_format_task_file_netlist_section`), ``./report/[netlist_type]/timing.rpt`` will be converted to ``./report/gl/timing.rpt``
 
 .. option:: remove_time_stamp="<bool>"
 
-  Specify if the time stamp in the report file will be removed or not
+  Specify whether to remove the timestamp from the report file.
 
-.. option:: from_pin="<string>"
+.. option:: from_pin="<list>"
 
   Specify the pins which are the starting points of the timing paths which the report timing task should consider. Users can define multiple pins as a list. For instance
 
@@ -81,7 +81,7 @@ User can define the timing paths with details starting point, ending points, bas
 
   Can be [ ``rise`` | ``fall`` | ``both`` ]. Specify the edge type to be considered when analyzing the starting point of a timing path. Typically useful in clock paths. By default, it is ``both``, indicating both rising and falling edges should be considered.
 
-.. option:: to_pin="<string>"
+.. option:: to_pin="<list>"
 
   Specify the pins which are the ending points of the timing paths which the report timing task should consider. The syntax is the same as ``from_pin``
 
@@ -89,7 +89,7 @@ User can define the timing paths with details starting point, ending points, bas
 
   Can be [ ``rise`` | ``fall`` | ``both`` ]. Specify the edge type to be considered when analyzing the end point of a timing path. Typically useful in clock paths. By default, it is ``both``, indicating both rising and falling edges should be considered.
 
-.. option:: through_pin="<string>"
+.. option:: through_pin="<list>"
 
   Specify the pins which are through points of the timing paths which the report timing task should consider. The syntax is the same as ``from_pin``
 
@@ -119,26 +119,26 @@ User can define the timing paths with details starting point, ending points, bas
 
   - ``comb_max`` represents the maximum delay of a combinational timing path
   - ``comb_min`` represents the minimum delay of a combinational timing path
-  - ``setup`` represents the setup-time of a in-reg or reg-to-reg timing path
-  - ``hold`` represents the hold-time of a in-reg or reg-to-reg timing path
+  - ``setup`` represents the setup-time of an in-reg or reg-to-reg timing path
+  - ``hold`` represents the hold-time of an in-reg or reg-to-reg timing path
 
   When the delay type of setup or hold time is specified, users must provide the clock group related to the timing paths using the syntax ``clock_group``
 
 .. option:: clock_group="<string>"
 
-  Specify the clocks related to the timing paths which the report timing task should consider
+  Specify the clock group associated with the timing paths. This is required for ``setup`` and ``hold`` analyses.
 
 .. option:: nworst="<int>"
 
-  Specify the number of worst-case paths to be reported. If set a number larger than 1, the timing report will include a number of paths. Use the timing summary task (see details in :ref:`file_format_task_file_timing_summary`) to extract the timing values for better data visibility
+  Specify the number of worst paths per endpoint to request. The total number of paths is also limited by ``max_paths``. Use the timing summary task (see details in :ref:`file_format_task_file_timing_summary`) to extract the timing values for better data visibility
 
 .. option:: max_paths="<int>"
 
-  Specify the maximum number of worst-case paths to be reported. If set a number larger than 1, the timing report will include a number of paths. Use the timing summary task (see details in :ref:`file_format_task_file_timing_summary`) to extract the timing values for better data visibility
+  Specify the maximum number of paths to include in the timing report. Use the timing summary task (see details in :ref:`file_format_task_file_timing_summary`) to extract the timing values for better data visibility
 
-.. option:: sdc: 
+.. option:: sdc="<list>" 
 
-  Specify a list of SDC files that the report timing task should consider
+  Specify the list of SDC or Tcl files to source for this timing task, in the order listed.
   Currently, we support files whose names end with ``.tcl`` or ``.sdc``.
   For example,
 
@@ -161,19 +161,19 @@ User can define the timing paths with details starting point, ending points, bas
     base: sdc/base_bitstream.xml
     value: sdc/value_bitstream.xml
 
-.. option:: base="<string>"
+.. option:: bitstream: base="<string>"
 
   Specify the base bitstream file that is generated for the mapped HDL design. Only the XML-based bitstream file is considered.
 
   .. note:: The gzipped XML-based bitstream file is also supported!
 
-.. option:: value="<string>"
+.. option:: bitstream: value="<string>"
 
-  Specify the bitstream file which contains values only for for the mapped HDL design. Only the XML-based bitstream file is considered.
+  Specify the bitstream file which contains values only for the mapped HDL design. Only the XML-based bitstream file is considered.
 
 .. option:: show_details="<bool>"
 
-  Specify if the timing report should include full details, such as net information, capacitance `etc`. By default, this is on. Turn off depending on your needs. For example, 
+  Specify if the timing report should include full details, such as net information, capacitance, etc. By default, this is on. Turn off depending on your needs. For example:
 
 .. code-block:: yaml
 
@@ -184,9 +184,9 @@ Custom Command
 
 User can define a number of custom command to check timing without defining detailed paths. This is suitable for timing violation checks for a complete design.
 
-Each command should have a file to report outputs to.
+Each command must specify a report file to which its output is redirected. The commands below illustrate the syntax; command availability and options depend on the selected STA tool.
 
-For example, 
+For example:
 
 .. code-block::
 
@@ -225,14 +225,14 @@ Another example of file designed for report benchmark timing summary tasks is sh
 .. literalinclude:: example_report_benchmark_timing_summary_task.yaml
   :language: yaml
 
-Timing summary files will be generated for each defined timing summary task. The following file formats are available:
+Timing summary files will be generated for each defined timing summary task. The following output formats are available:
 
 - spreadsheet (``.csv``): List all the timing values (related to the keyword timing_data defined under each timing task) that can be extracted from the timing reports. This will include maximum, minimum and average. 
 - variables (``.yaml``): This is consistent with the design variables required by eFPGA architecture description. Efficiently reduce the manual effort on timing back-annotation. 
 
 .. note:: the YAML file is used by eFPGA architecture decription for timing annotation. YAML generation can speed up timing annotation. 
 
-Each task should constain the following information.
+Each task should contain the following information.
 
 .. option:: name="<string>"
 
@@ -240,7 +240,7 @@ Each task should constain the following information.
 
 .. option:: table="<string>"
 
-  Specify the file name of spreadsheet to be outputted by the timing summary task. See details in the spreadsheet format.
+  Specify the file name of spreadsheet to be outputted by the timing summary task. See the spreadsheet format for details.
 
 .. option:: barchart="<string>"
 
@@ -264,7 +264,7 @@ Each task should constain the following information.
 
 .. option:: yaml: name="<string>"
 
-  Specify the file name of variables to be outputted by the timing summary task. See details in the variables format.
+  Specify the file name of variables to be outputted by the timing summary task. See the variables format for details.
 
 .. option:: yaml: append="<bool>"
 
@@ -272,17 +272,17 @@ Each task should constain the following information.
 
 .. note:: Different timing summary tasks from different configuration can write to the same YAML file.  
 
-.. option:: variables="<string>"
+.. option:: yaml: variable="<list>"
 
-  The variable name will appear in the summary file (.yaml). A list of variables can be provided.
+  Specify the list of variable names to appear in the summary YAML file.
 
-.. option:: timing_data="<string>"
+.. option:: yaml: timing_data="<string>"
 
-  Specify the type of timing data can be specified. This is useful when some case requires hold time or setup time to be annotated. Alternatives are [ ``arrival time`` | ``required time``| ``slack`` ]
+  Specify the timing data to extract. This is useful when some case requires hold time or setup time to be annotated. Alternatives are [ ``arrival time`` | ``required time``| ``slack`` ]
 
 .. option:: yaml: data_type="<string>"
 
-  In the summary file (.yaml) show the maximum values of timing across all the reports. Alternatives are [``Max`` | ``Average`` | ``Min``]  
+  Select the aggregation across the extracted timing values in all reports: ``Max``, ``Average`` or ``Min``.  
 
 .. option:: yaml: scale_factor="<float>"
 
@@ -290,21 +290,21 @@ Each task should constain the following information.
 
 .. note:: Either ``timing_tasks`` or ``benchmark_timing_tasks`` should be defined!
 
-.. option:: timing_tasks: name="<string>"
+.. option:: timing_tasks="<list>"
 
-  Specify the name of report timing tasks from which this summary should extract timing. All the report files under the selected timing task will be parsed. 
+  Specify the names of report timing tasks from which this summary should extract timing. All the report files under the selected timing task will be parsed. 
 
 .. note:: Must be a valid name defined in :ref:`file_format_task_file_report_timing`
 
-.. option:: benchmark_timing_tasks: name="<string>"
+.. option:: benchmark_timing_tasks="<list>"
 
-  Specify the name of report benchmark timing tasks from which this summary should extract timing. All the report files under the selected benchmark timing task will be parsed. 
+  Specify the names of report benchmark timing tasks from which this summary should extract timing. All the report files under the selected benchmark timing task will be parsed. 
 
 .. note:: Must be a valid name defined in :ref:`file_format_task_file_report_benchmark_timing`
 
 .. code-block::
 
-   power_tasks:
+   benchmark_timing_tasks:
      - "and2_sta.fpga_top.timing_report" # The format is <task_name>.<design_name>.<report_name>
 
 Another example of file designed for report timing summary tasks (focus on csv reports) is shown as follows.
@@ -314,22 +314,22 @@ Another example of file designed for report timing summary tasks (focus on csv r
 
 .. option:: csv: name="<string>"
 
-  Specify the file name of variables to be outputted by the timing summary task. See details in the variables format.
+  Specify the file name of variables to be outputted by the timing summary task. See the variables format for details.
 
 .. option:: csv: append="<bool>"
 
-  Specify if the data will be appended to the selected CSV file. When apppending to an existing file, the head row is not included
+  Specify if the data will be appended to the selected CSV file. When appending to an existing file, the head row is not included
 
-.. note:: Different timing summary tasks from different configuration can write to the same YAML file.  
+.. note:: Different timing summary tasks from different configuration can write to the same CSV file.
 
-.. option:: variables="<string>"
+.. option:: csv: variable="<list>"
 
   The variable name will appear in the summary file (.csv). A list of variables can be provided.
 
-.. option:: timing_data="<string>"
+.. option:: csv: timing_data="<string>"
 
-  Specify the type of timing data can be specified. This is useful when some case requires hold time or setup time to be annotated. Alternatives are [ ``arrival time`` | ``required time``| ``slack`` ]
+  Specify the timing data to extract. This is useful when some case requires hold time or setup time to be annotated. Alternatives are [ ``arrival time`` | ``required time``| ``slack`` ]
 
 .. option:: allow_unconstrained_path="<bool>"
 
-  By default, all the paths in the timing report are constrained. As result, date required time and slack should be included. When enabled, data required time and slack are not necessary in the timing reports. For unconstrained paths, the data required time is set to 0
+  By default, paths are expected to be constrained, and the report must include data required time and slack. When enabled, data required time and slack are not necessary in the timing reports. For unconstrained paths, the data required time is set to 0
