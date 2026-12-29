@@ -63,7 +63,8 @@ report_timing:
       - "sdc/clb_timing_sdc/tile_remove_xbar_disable_timing.tcl"
       - "sdc/clb_timing_sdc/tile_conkt_lut2fleout.tcl"
       - "sdc/clb_timing_sdc/tile_carry_disable_timing.tcl"
- - name: module_clb_lut2ff # Extracting timing between a LUT output to FF input
+  - name: module_clb_lut2ff # Extracting timing between a LUT output to FF input
+    tool: opensta
     current_design:
       - "tile_8__clb_id13_"
       - "tile_9__clb_id14_"
