@@ -83,9 +83,9 @@ report_timing:
       nworst: 100
       max_paths: 100
     sdc:
-      - "sdc/tile_disable_timing.sdc"
-      - "sdc/tile_xbar_disable_timing.tcl"
-      - "sdc/tile_carry_disable_timing.tcl"
+      - "sdc/clb_timing_sdc/tile_disable_timing.sdc"
+      - "sdc/clb_timing_sdc/tile_xbar_disable_timing.tcl"
+      - "sdc/clb_timing_sdc/tile_carry_disable_timing.tcl"
   - name: module_clb_lut2leout # Extracting timing between a LUT output to FF input
     tool: opensta
     current_design:
@@ -106,9 +106,9 @@ report_timing:
       nworst: 100
       max_paths: 100
     sdc:
-      - "sdc/tile_disable_timing.sdc"
-      - "sdc/tile_xbar_disable_timing.tcl"
-      - "sdc/tile_carry_disable_timing.tcl"
+      - "sdc/clb_timing_sdc/tile_disable_timing.sdc"
+      - "sdc/clb_timing_sdc/tile_xbar_disable_timing.tcl"
+      - "sdc/clb_timing_sdc/tile_carry_disable_timing.tcl"
   - name: module_clb_ff2leout # Extracting timing between a LUT output to FF input
     tool: opensta
     current_design:
@@ -129,9 +129,9 @@ report_timing:
       nworst: 100
       max_paths: 100
     sdc:
-      - "sdc/tile_disable_timing.sdc"
-      - "sdc/tile_xbar_disable_timing.tcl"
-      - "sdc/tile_carry_disable_timing.tcl"
+      - "sdc/clb_timing_sdc/tile_disable_timing.sdc"
+      - "sdc/clb_timing_sdc/tile_xbar_disable_timing.tcl"
+      - "sdc/clb_timing_sdc/tile_carry_disable_timing.tcl"
   - name: module_clb_fle0_cin2cout # Extracting timing between carry input and carry output
     tool: opensta
     current_design:
@@ -152,8 +152,8 @@ report_timing:
       nworst: 100
       max_paths: 100
     sdc:
-      - "sdc/tile_disable_timing.sdc"
-      - "sdc/tile_xbar_disable_timing.tcl"
+      - "sdc/clb_timing_sdc/tile_disable_timing.sdc"
+      - "sdc/clb_timing_sdc/tile_xbar_disable_timing.tcl"
   - name: module_clb_fle1_cin2cout # Extracting timing between carry input and carry output
     tool: opensta
     current_design:
@@ -174,8 +174,8 @@ report_timing:
       nworst: 100
       max_paths: 100
     sdc:
-      - "sdc/tile_disable_timing.sdc"
-      - "sdc/tile_xbar_disable_timing.tcl"
+      - "sdc/clb_timing_sdc/tile_disable_timing.sdc"
+      - "sdc/clb_timing_sdc/tile_xbar_disable_timing.tcl"
   - name: module_clb_fle2_cin2cout # Extracting timing between carry input and carry output
     tool: opensta
     current_design:
@@ -196,8 +196,8 @@ report_timing:
       nworst: 100
       max_paths: 100
     sdc:
-      - "sdc/tile_disable_timing.sdc"
-      - "sdc/tile_xbar_disable_timing.tcl"
+      - "sdc/clb_timing_sdc/tile_disable_timing.sdc"
+      - "sdc/clb_timing_sdc/tile_xbar_disable_timing.tcl"
   - name: module_clb_fle3_cin2cout # Extracting timing between carry input and carry output
     tool: opensta
     current_design:
@@ -218,8 +218,8 @@ report_timing:
       nworst: 100
       max_paths: 100
     sdc:
-      - "sdc/tile_disable_timing.sdc"
-      - "sdc/tile_xbar_disable_timing.tcl"
+      - "sdc/clb_timing_sdc/tile_disable_timing.sdc"
+      - "sdc/clb_timing_sdc/tile_xbar_disable_timing.tcl"
   - name: module_clb_fle4_cin2cout # Extracting timing between carry input and carry output
     tool: opensta
     current_design:
@@ -240,8 +240,8 @@ report_timing:
       nworst: 100
       max_paths: 100
     sdc:
-      - "sdc/tile_disable_timing.sdc"
-      - "sdc/tile_xbar_disable_timing.tcl"
+      - "sdc/clb_timing_sdc/tile_disable_timing.sdc"
+      - "sdc/clb_timing_sdc/tile_xbar_disable_timing.tcl"
   - name: module_clb_fle5_cin2cout # Extracting timing between carry input and carry output
     tool: opensta
     current_design:
@@ -262,8 +262,8 @@ report_timing:
       nworst: 100
       max_paths: 100
     sdc:
-      - "sdc/tile_disable_timing.sdc"
-      - "sdc/tile_xbar_disable_timing.tcl"
+      - "sdc/clb_timing_sdc/tile_disable_timing.sdc"
+      - "sdc/clb_timing_sdc/tile_xbar_disable_timing.tcl"
   - name: module_clb_fle6_cin2cout # Extracting timing between carry input and carry output
     tool: opensta
     current_design:
@@ -284,8 +284,8 @@ report_timing:
       nworst: 100
       max_paths: 100
     sdc:
-      - "sdc/tile_disable_timing.sdc"
-      - "sdc/tile_xbar_disable_timing.tcl"
+      - "sdc/clb_timing_sdc/tile_disable_timing.sdc"
+      - "sdc/clb_timing_sdc/tile_xbar_disable_timing.tcl"
   - name: module_clb_fle7_cin2cout # Extracting timing between carry input and carry output
     tool: opensta
     current_design:
@@ -306,8 +306,8 @@ report_timing:
       nworst: 100
       max_paths: 100
     sdc:
-      - "sdc/tile_disable_timing.sdc"
-      - "sdc/tile_xbar_disable_timing.tcl"
+      - "sdc/clb_timing_sdc/tile_disable_timing.sdc"
+      - "sdc/clb_timing_sdc/tile_xbar_disable_timing.tcl"
   - name: module_pin_clk_to_reg_ck # Extracting timing between pin_clk and mmff_wrapper reg 
     tool: opensta
     current_design:
@@ -328,8 +328,8 @@ report_timing:
       nworst: 100
       max_paths: 100
     sdc:
-      - "sdc/tile_disable_timing.sdc"
-      - "sdc/tile_xbar_disable_timing.tcl"
+      - "sdc/clb_timing_sdc/tile_disable_timing.sdc"
+      - "sdc/clb_timing_sdc/tile_xbar_disable_timing.tcl"
 
 timing_summary:
   - name: LUT3_DELAY # This will be the name appear in the summary file (.yaml or .csv). In csv, always show min, max, average. 
