@@ -245,6 +245,7 @@ class QrefTimingReportManager:
         if append2file:
             file_write_type = "a"
         # Create directories if does not exist
+        logging.info(f"Generating timing summary table (after scaling):\n\t{yaml_file}")
         os.makedirs(os.path.dirname(yaml_file), exist_ok=True)
         with open(yaml_file, file_write_type) as yfile:
             for yvar in yvars:
@@ -265,6 +266,7 @@ class QrefTimingReportManager:
         if append2file:
             file_write_type = "a"
         # Create directories if does not exist
+        logging.info(f"Generating timing summary table (no scaling):\n\t{csv_file}")
         os.makedirs(os.path.dirname(csv_file), exist_ok=True)
         with open(csv_file, file_write_type) as csvf:
             spamwriter = csv.writer(csvf, delimiter=",", quotechar="|", quoting=csv.QUOTE_MINIMAL)
@@ -296,6 +298,7 @@ class QrefTimingReportManager:
         data_row = [self.__TDB_TREQ_, self.__TDB_TARR_, self.__TDB_TSLK_]
         # Create directories if does not exist
         os.makedirs(os.path.dirname(sum_file), exist_ok=True)
+        logging.info(f"Generating timing summary table:\n\t{sum_file}")
         with open(sum_file, "w") as sumf:
             spamwriter = csv.writer(sumf, delimiter=",", quotechar="|", quoting=csv.QUOTE_MINIMAL)
             spamwriter.writerow(head_row)
@@ -323,6 +326,7 @@ class QrefTimingReportManager:
 
     # Write timing data histogram
     def write_timing_histogram(self, task_idx, sum_file, plot_title):
+        logging.info(f"Generating timing summary histogram:\n\t{sum_file}")
         # Create directories if does not exist
         os.makedirs(os.path.dirname(sum_file), exist_ok=True)
         # 1. Collect data
@@ -350,6 +354,7 @@ class QrefTimingReportManager:
 
     # Write timing data bar
     def write_timing_bar(self, task_idx, sum_file, plot_title):
+        logging.info(f"Generating timing summary barchart:\n\t{sum_file}")
         # Create directories if does not exist
         os.makedirs(os.path.dirname(sum_file), exist_ok=True)
         # 1. Collect data
