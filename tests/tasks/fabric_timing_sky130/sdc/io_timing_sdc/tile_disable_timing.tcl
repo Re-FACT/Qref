@@ -2,13 +2,21 @@
 # Disable switch block channel inputs to break timing loops
 # --------------------------------------------------
 
-set sb_chan_inputs [deep_pins {*/sb*/chan*_in[*]}]
+set sb_cells [get_cells -quiet -hierarchical {sb*}]
 
-if {[llength $sb_chan_inputs] > 0} {
-    puts "INFO: Disabling timing on [llength $sb_chan_inputs] switch block channel inputs"
-    set_disable_timing $sb_chan_inputs
+if {[llength $sb_cells] > 0} {
+
+    set sb_chan_inputs [deep_pins {sb*/chan*_in[*]}]
+
+    if {[llength $sb_chan_inputs] > 0} {
+        puts "INFO: Disabling timing on [llength $sb_chan_inputs] switch block channel inputs"
+        set_disable_timing $sb_chan_inputs
+    } else {
+        puts "WARNING: No switch block channel inputs found"
+    }
+
 } else {
-    puts "WARNING: No switch block channel inputs found"
+    puts "INFO: No switch block instances found. Skipping."
 }
 
 # --------------------------------------------------

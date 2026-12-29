@@ -56,9 +56,9 @@ report_timing:
     report_file: "./reports/opensta_raw/[netlist_type]/[current_design]/io_a2f_to_ff_timing.rpt"
     path:
       from_pin: 
-        - "[get_pins grid_io_*/gfpga_pad_pinput_*A2F*]"
+        - "[get_pins grid_io_*/gfpga_pad_ibuf_*A2F*]"
       to_pin: 
-        - "[get_pins *io_pi*/u_pff/*/D]"
+        - "[get_pins grid_io_*/*io_pi*/*/*/*/u_pff/*/D]"
       max_delay: 0 #
       min_delay: 100 # [ns]
       delay_type: "comb_max" # comb_max|comb_min|setup|hold
@@ -135,7 +135,7 @@ report_timing:
       from_pin: 
         - "[get_pins grid_io_*/*pin_f2a_i_*]"
       to_pin: 
-        - "[get_pins *io_po*/u_pff/*/D]"
+        - "[get_pins grid_io_*/*io_po*/*/*/*/u_pff/*/D]"
       max_delay: 0 #
       min_delay: 100 # [ns]
       delay_type: "comb_max" # comb_max|comb_min|setup|hold
@@ -159,7 +159,7 @@ report_timing:
     report_file: "./reports/opensta_raw/[netlist_type]/[current_design]/io_ff_to_f2a_timing.rpt"
     path:
       from_pin: 
-        - "[get_pins *io_po*/u_pff/*/Q]"
+        - "[get_pins grid_io_*/*io_po*/*/*/*/u_pff/*/Q]"
       to_pin: 
         - "[get_pins grid_io_*/gfpga_pad_obuf_F2A*]"
       max_delay: 0 #
@@ -187,8 +187,8 @@ report_timing:
       from_pin: 
         - "[get_pins grid_io_*/*pin_clk*]"
       to_pin: 
-        - "[get_pins *io_pi*/u_pff/*/CLK]"
-        - "[get_pins *io_po*/u_pff/*/CLK]"
+        - "[get_pins grid_io_*/*io_pi*/*/*/*/u_pff/*/CLK]"
+        - "[get_pins grid_io_*/*io_po*/*/*/*/u_pff/*/CLK]"
       max_delay: 0 #
       min_delay: 100 # [ns]
       delay_type: "comb_max" # comb_max|comb_min|setup|hold
@@ -216,8 +216,8 @@ report_timing:
       from_pin: 
         - "[get_pins grid_io_*/*reset*]"
       to_pin: 
-        - "[get_pins *io_pi*/u_pff/*/RESET_B]"
-        - "[get_pins *io_po*/u_pff/*/RESET_B]"
+        - "[get_pins grid_io_*/*io_pi*/*/*/*/u_pff/*/RESET_B]"
+        - "[get_pins grid_io_*/*io_po*/*/*/*/u_pff/*/RESET_B]"
       max_delay: 0 #
       min_delay: 100 # [ns]
       delay_type: "comb_max" # comb_max|comb_min|setup|hold
