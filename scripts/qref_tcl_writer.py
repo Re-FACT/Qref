@@ -810,7 +810,14 @@ class QrefTclWriter:
             for query in points:
                 if query.startswith("[get_pins"):
                     query = f"[inner_leaf_pins {self.__opensta_deep_query(query)}]"
-                fp.write(f"set {group_var} [concat {group} {query}]\n")
+                    fp.write(f"set {group_var} [concat {group} {query}]\n")
+                elif self.__tcl_pin_contain_ranged_index(query):
+                    pin_name = self.__tcl_pin_name(query)
+                    for ipin in self.__tcl_pin_range(query):
+                        query = f"[deep_pins {{{pin_name}[{ipin}]}}]"
+                        fp.write(f"set {group_var} [concat {group} {query}]\n")
+                else:
+                    fp.write(f"set {group_var} [concat {group} {query}]\n")
             if points:
                 required_groups.append(group)
 
@@ -821,8 +828,16 @@ class QrefTclWriter:
             group = self.__tcl_var(group_var)
             fp.write(f"set {group_var} {{}}\n")
             for query in self.__opensta_pin_queries(curr_pin):
-                query = self.__opensta_deep_query(query)
-                fp.write(f"set {group_var} [concat {group} {query}]\n")
+                if query.startswith("[get_pins"):
+                    query = f"[inner_leaf_pins {self.__opensta_deep_query(query)}]"
+                    fp.write(f"set {group_var} [concat {group} {query}]\n")
+                elif self.__tcl_pin_contain_ranged_index(query):
+                    pin_name = self.__tcl_pin_name(query)
+                    for ipin in self.__tcl_pin_range(query):
+                        query = f"[deep_pins {{{pin_name}[{ipin}]}}]"
+                        fp.write(f"set {group_var} [concat {group} {query}]\n")
+                else:
+                    fp.write(f"set {group_var} [concat {group} {query}]\n")
             thru_pin_groups.append(group)
             required_groups.append(group)
 
