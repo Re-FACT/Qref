@@ -1,0 +1,478 @@
+technology:
+  # Must be a valid corner defined in the pdk configuration file
+  corner: tt_025C_1v80
+  
+netlist:
+  root: "./netlist"
+  exclude:
+    - "fabric_netlists.v"
+    - "sky130_fd_sc_hd.v"
+  type: gl
+  on_chip_variation: false
+
+rc_parasitics:
+  root: "./spef"
+  include: false
+
+report_timing:
+  - name: module_clb_lut3 # Extract timing of from LUT input to output
+    tool: opensta
+    current_design:
+      - "tile_8__clb_id13_"
+      - "tile_9__clb_id14_"
+      - "tile_12__clb_id15_"
+      - "tile_13__clb_id16_"
+    report_file: "reports/opensta_raw/gl/[current_design]/clb_lut3_timing.rpt"
+    path:
+      from_pin:
+        - "[get_pins grid_clb_*__*_/*fle*/fle_in*]"
+      to_pin:
+        - "[get_pins grid_clb_*__*_/*fle*/*frac_logic*/frac_logic_out[1]]"
+      max_delay: 0 #
+      min_delay: 100 # [ns]
+      delay_type: "comb_max" # comb_max|comb_min|setup|hold
+      clock_group: "CLK0" # specify the clock group if delay type is setup or hold
+      nworst: 100
+      max_paths: 100
+    sdc:
+      - "sdc/clb_timing_sdc/tile_disable_timing.sdc"
+      - "sdc/clb_timing_sdc/tile_remove_xbar_disable_timing.tcl"
+      - "sdc/clb_timing_sdc/tile_conkt_lut2fleout.tcl"
+      - "sdc/clb_timing_sdc/tile_carry_disable_timing.tcl"
+  - name: module_clb_lut4 # Extract timing of from LUT input to output
+    tool: opensta
+    current_design:
+      - "tile_8__clb_id13_"
+      - "tile_9__clb_id14_"
+      - "tile_12__clb_id15_"
+      - "tile_13__clb_id16_"
+    report_file: "reports/opensta_raw/gl/[current_design]/clb_lut4_timing.rpt"
+    path:
+      from_pin: 
+        - "[get_pins grid_clb_*__*_/*fle*/fle_in*]"
+      to_pin: 
+        - "[get_pins grid_clb_*__*_/*fle*/*frac_logic*/frac_logic_out[0]]"
+      max_delay: 0 #
+      min_delay: 100 # [ns]
+      delay_type: "comb_max" # comb_max|comb_min|setup|hold
+      clock_group: "CLK0" # specify the clock group if delay type is setup or hold
+      nworst: 100
+      max_paths: 100
+    sdc:
+      - "sdc/clb_timing_sdc/tile_disable_timing.sdc"
+      - "sdc/clb_timing_sdc/tile_remove_xbar_disable_timing.tcl"
+      - "sdc/clb_timing_sdc/tile_conkt_lut2fleout.tcl"
+      - "sdc/clb_timing_sdc/tile_carry_disable_timing.tcl"
+  - name: module_clb_lut2ff # Extracting timing between a LUT output to FF input
+    tool: opensta
+    current_design:
+      - "tile_8__clb_id13_"
+      - "tile_9__clb_id14_"
+      - "tile_12__clb_id15_"
+      - "tile_13__clb_id16_"
+    report_file: "reports/opensta_raw/gl/[current_design]/clb_lut2ff_timing.rpt"
+    path:
+      from_pin:
+        - "[get_pins grid_clb_*__*_/*fle*/*/*frac_logic*/*frac_logic_out*]"
+      to_pin:
+        - "[get_pins */u_pff/*/D]"
+      max_delay: 0 #
+      min_delay: 100 # [ns]
+      delay_type: "comb_max" # comb_max|comb_min|setup|hold
+      clock_group: "CLK0" # specify the clock group if delay type is setup or hold
+      nworst: 100
+      max_paths: 100
+    sdc:
+      - "sdc/clb_timing_sdc/tile_disable_timing.sdc"
+      - "sdc/clb_timing_sdc/tile_xbar_disable_timing.tcl"
+      - "sdc/clb_timing_sdc/tile_carry_disable_timing.tcl"
+  - name: module_clb_lut2leout # Extracting timing between a LUT output to FF input
+    tool: opensta
+    current_design:
+      - "tile_8__clb_id13_"
+      - "tile_9__clb_id14_"
+      - "tile_12__clb_id15_"
+      - "tile_13__clb_id16_"
+    report_file: "reports/opensta_raw/gl/[current_design]/clb_lut2leout_timing.rpt"
+    path:
+      from_pin:
+        - "[get_pins grid_clb_*__*_/*fle*/*/*frac_logic*/frac_logic_out*]"
+      to_pin:
+        - "[get_pins grid_clb_*__*_/*fle*/*fle_out*]"
+      max_delay: 0 #
+      min_delay: 100 # [ns]
+      delay_type: "comb_max" # comb_max|comb_min|setup|hold
+      clock_group: "CLK0" # specify the clock group if delay type is setup or hold
+      nworst: 100
+      max_paths: 100
+    sdc:
+      - "sdc/clb_timing_sdc/tile_disable_timing.sdc"
+      - "sdc/clb_timing_sdc/tile_xbar_disable_timing.tcl"
+      - "sdc/clb_timing_sdc/tile_carry_disable_timing.tcl"
+  - name: module_clb_ff2leout # Extracting timing between a LUT output to FF input
+    tool: opensta
+    current_design:
+      - "tile_8__clb_id13_"
+      - "tile_9__clb_id14_"
+      - "tile_12__clb_id15_"
+      - "tile_13__clb_id16_"
+    report_file: "reports/opensta_raw/gl/[current_design]/clb_ff2leout_timing.rpt"
+    path:
+      from_pin:
+        - "[get_pins */u_pff/*/Q]"
+      to_pin:
+        - "[get_pins grid_clb_*__*_/*fle*/*fle_out*]"
+      max_delay: 0 #
+      min_delay: 100 # [ns]
+      delay_type: "comb_max" # comb_max|comb_min|setup|hold
+      clock_group: "CLK0" # specify the clock group if delay type is setup or hold
+      nworst: 100
+      max_paths: 100
+    sdc:
+      - "sdc/clb_timing_sdc/tile_disable_timing.sdc"
+      - "sdc/clb_timing_sdc/tile_xbar_disable_timing.tcl"
+      - "sdc/clb_timing_sdc/tile_carry_disable_timing.tcl"
+  - name: module_clb_fle0_cin2cout # Extracting timing between carry input and carry output
+    tool: opensta
+    current_design:
+      - "tile_8__clb_id13_"
+      - "tile_9__clb_id14_"
+      - "tile_12__clb_id15_"
+      - "tile_13__clb_id16_"
+    report_file: "reports/opensta_raw/gl/[current_design]/clb_fle0_cin2cout_timing.rpt"
+    path:
+      from_pin:
+        - "[get_pins grid_clb_*__*_/*cin*]"
+      to_pin:
+        - "[get_pins grid_clb_*__*_/*fle_0*/fle_cout*]"
+      max_delay: 0 #
+      min_delay: 100 # [ns]
+      delay_type: "comb_max" # comb_max|comb_min|setup|hold
+      clock_group: "CLK0" # specify the clock group if delay type is setup or hold
+      nworst: 100
+      max_paths: 100
+    sdc:
+      - "sdc/clb_timing_sdc/tile_disable_timing.sdc"
+      - "sdc/clb_timing_sdc/tile_xbar_disable_timing.tcl"
+  - name: module_clb_fle1_cin2cout # Extracting timing between carry input and carry output
+    tool: opensta
+    current_design:
+      - "tile_8__clb_id13_"
+      - "tile_9__clb_id14_"
+      - "tile_12__clb_id15_"
+      - "tile_13__clb_id16_"
+    report_file: "reports/opensta_raw/gl/[current_design]/clb_fle1_cin2cout_timing.rpt"
+    path:
+      from_pin:
+        - "[get_pins grid_clb_*__*_/*fle_1/fle_cin*]"
+      to_pin:
+        - "[get_pins grid_clb_*__*_/*fle_1/fle_cout*]"
+      max_delay: 0 #
+      min_delay: 100 # [ns]
+      delay_type: "comb_max" # comb_max|comb_min|setup|hold
+      clock_group: "CLK0" # specify the clock group if delay type is setup or hold
+      nworst: 100
+      max_paths: 100
+    sdc:
+      - "sdc/clb_timing_sdc/tile_disable_timing.sdc"
+      - "sdc/clb_timing_sdc/tile_xbar_disable_timing.tcl"
+  - name: module_clb_fle2_cin2cout # Extracting timing between carry input and carry output
+    tool: opensta
+    current_design:
+      - "tile_8__clb_id13_"
+      - "tile_9__clb_id14_"
+      - "tile_12__clb_id15_"
+      - "tile_13__clb_id16_"
+    report_file: "reports/opensta_raw/gl/[current_design]/clb_fle2_cin2cout_timing.rpt"
+    path:
+      from_pin:
+        - "[get_pins grid_clb_*__*_/*fle_2/fle_cin*]"
+      to_pin:
+        - "[get_pins grid_clb_*__*_/*fle_2/fle_cout*]"
+      max_delay: 0 #
+      min_delay: 100 # [ns]
+      delay_type: "comb_max" # comb_max|comb_min|setup|hold
+      clock_group: "CLK0" # specify the clock group if delay type is setup or hold
+      nworst: 100
+      max_paths: 100
+    sdc:
+      - "sdc/clb_timing_sdc/tile_disable_timing.sdc"
+      - "sdc/clb_timing_sdc/tile_xbar_disable_timing.tcl"
+  - name: module_clb_fle3_cin2cout # Extracting timing between carry input and carry output
+    tool: opensta
+    current_design:
+      - "tile_8__clb_id13_"
+      - "tile_9__clb_id14_"
+      - "tile_12__clb_id15_"
+      - "tile_13__clb_id16_"
+    report_file: "reports/opensta_raw/gl/[current_design]/clb_fle3_cin2cout_timing.rpt"
+    path:
+      from_pin:
+        - "[get_pins grid_clb_*__*_/*fle_3/fle_cin*]"
+      to_pin:
+        - "[get_pins grid_clb_*__*_/*fle_3/fle_cout*]"
+      max_delay: 0 #
+      min_delay: 100 # [ns]
+      delay_type: "comb_max" # comb_max|comb_min|setup|hold
+      clock_group: "CLK0" # specify the clock group if delay type is setup or hold
+      nworst: 100
+      max_paths: 100
+    sdc:
+      - "sdc/clb_timing_sdc/tile_disable_timing.sdc"
+      - "sdc/clb_timing_sdc/tile_xbar_disable_timing.tcl"
+  - name: module_clb_fle4_cin2cout # Extracting timing between carry input and carry output
+    tool: opensta
+    current_design:
+      - "tile_8__clb_id13_"
+      - "tile_9__clb_id14_"
+      - "tile_12__clb_id15_"
+      - "tile_13__clb_id16_"
+    report_file: "reports/opensta_raw/gl/[current_design]/clb_fle4_cin2cout_timing.rpt"
+    path:
+      from_pin:
+        - "[get_pins grid_clb_*__*_/*fle_4/fle_cin*]"
+      to_pin:
+        - "[get_pins grid_clb_*__*_/*fle_4/fle_cout*]"
+      max_delay: 0 #
+      min_delay: 100 # [ns]
+      delay_type: "comb_max" # comb_max|comb_min|setup|hold
+      clock_group: "CLK0" # specify the clock group if delay type is setup or hold
+      nworst: 100
+      max_paths: 100
+    sdc:
+      - "sdc/clb_timing_sdc/tile_disable_timing.sdc"
+      - "sdc/clb_timing_sdc/tile_xbar_disable_timing.tcl"
+  - name: module_clb_fle5_cin2cout # Extracting timing between carry input and carry output
+    tool: opensta
+    current_design:
+      - "tile_8__clb_id13_"
+      - "tile_9__clb_id14_"
+      - "tile_12__clb_id15_"
+      - "tile_13__clb_id16_"
+    report_file: "reports/opensta_raw/gl/[current_design]/clb_fle5_cin2cout_timing.rpt"
+    path:
+      from_pin:
+        - "[get_pins grid_clb_*__*_/*fle_5/fle_cin*]"
+      to_pin:
+        - "[get_pins grid_clb_*__*_/*fle_5/fle_cout*]"
+      max_delay: 0 #
+      min_delay: 100 # [ns]
+      delay_type: "comb_max" # comb_max|comb_min|setup|hold
+      clock_group: "CLK0" # specify the clock group if delay type is setup or hold
+      nworst: 100
+      max_paths: 100
+    sdc:
+      - "sdc/clb_timing_sdc/tile_disable_timing.sdc"
+      - "sdc/clb_timing_sdc/tile_xbar_disable_timing.tcl"
+  - name: module_clb_fle6_cin2cout # Extracting timing between carry input and carry output
+    tool: opensta
+    current_design:
+      - "tile_8__clb_id13_"
+      - "tile_9__clb_id14_"
+      - "tile_12__clb_id15_"
+      - "tile_13__clb_id16_"
+    report_file: "reports/opensta_raw/gl/[current_design]/clb_fle6_cin2cout_timing.rpt"
+    path:
+      from_pin:
+        - "[get_pins grid_clb_*__*_/*fle_6/fle_cin*]"
+      to_pin:
+        - "[get_pins grid_clb_*__*_/*fle_6/fle_cout*]"
+      max_delay: 0 #
+      min_delay: 100 # [ns]
+      delay_type: "comb_max" # comb_max|comb_min|setup|hold
+      clock_group: "CLK0" # specify the clock group if delay type is setup or hold
+      nworst: 100
+      max_paths: 100
+    sdc:
+      - "sdc/clb_timing_sdc/tile_disable_timing.sdc"
+      - "sdc/clb_timing_sdc/tile_xbar_disable_timing.tcl"
+  - name: module_clb_fle7_cin2cout # Extracting timing between carry input and carry output
+    tool: opensta
+    current_design:
+      - "tile_8__clb_id13_"
+      - "tile_9__clb_id14_"
+      - "tile_12__clb_id15_"
+      - "tile_13__clb_id16_"
+    report_file: "reports/opensta_raw/gl/[current_design]/clb_fle11_cin2cout_timing.rpt"
+    path:
+      from_pin:
+        - "[get_pins grid_clb_*__*_/*fle_7/fle_cin*]"
+      to_pin:
+        - "[get_pins grid_clb_*__*_/*cout*]"
+      max_delay: 0 #
+      min_delay: 100 # [ns]
+      delay_type: "comb_max" # comb_max|comb_min|setup|hold
+      clock_group: "CLK0" # specify the clock group if delay type is setup or hold
+      nworst: 100
+      max_paths: 100
+    sdc:
+      - "sdc/clb_timing_sdc/tile_disable_timing.sdc"
+      - "sdc/clb_timing_sdc/tile_xbar_disable_timing.tcl"
+  - name: module_pin_clk_to_reg_ck # Extracting timing between pin_clk and mmff_wrapper reg 
+    tool: opensta
+    current_design:
+      - "tile_8__clb_id13_"
+      - "tile_9__clb_id14_"
+      - "tile_12__clb_id15_"
+      - "tile_13__clb_id16_"
+    report_file: "reports/opensta_raw/gl/[current_design]/clb_pin_clk_to_reg_ck.rpt"
+    path:
+      from_pin:
+        - "[get_pins grid_clb_*__*_/right_width_0_height_0_subtile_0__pin_clk_0_[0]]"
+      to_pin:
+        - "[get_pins */u_pff/*/CLK]"
+      max_delay: 0 #
+      min_delay: 100 # [ns]
+      delay_type: "comb_max" # comb_max|comb_min|setup|hold
+      clock_group: "CLK0" # specify the clock group if delay type is setup or hold
+      nworst: 100
+      max_paths: 100
+    sdc:
+      - "sdc/clb_timing_sdc/tile_disable_timing.sdc"
+      - "sdc/clb_timing_sdc/tile_xbar_disable_timing.tcl"
+
+timing_summary:
+  - name: LUT3_DELAY # This will be the name appear in the summary file (.yaml or .csv). In csv, always show min, max, average. 
+    distribution: # Report distribution of the timing paths 
+      table: "./reports/summary/timing/distribution/clb_lut3_dist.csv"
+      histogram: "./reports/summary/timing/histogram/clb_lut3_dist.png"
+    yaml:
+      name: "./reports/summary/timing/arch_var/clb.yaml"
+      append: false
+      variable:
+        - "LUT3_DELAY"
+      timing_data: "arrival time" # In the summary file (.yaml) show the Tarrival across the reports. Alternatives are [required time|slack] 
+      data_type: "Max" # In the summary file (.yaml) show the maximum values of timing across all the reports. Alternatives are [Average|Min] 
+    csv:
+      name: "./reports/summary/timing/table/clb.csv"
+      append: true
+      variable:
+        - "in->lut3.out"
+      timing_data: "arrival time" # In the summary file (.yaml) show the Tarrival across the reports. Alternatives are [required time|slack] 
+    timing_tasks: # Define the name of report timing tasks from which this summary (.csv) should extract timing 
+      - "module_clb_lut3"
+  - name: LUT4_DELAY # This will be the name appear in the summary file (.yaml or .csv). In csv, always show min, max, average. 
+    distribution: # Report distribution of the timing paths 
+      table: "./reports/summary/timing/distribution/clb_lut4_dist.csv"
+      histogram: "./reports/summary/timing/histogram/clb_lut4_dist.png"
+    yaml:
+      name: "./reports/summary/timing/arch_var/clb.yaml"
+      append: true
+      variable:
+        - "LUT4_DELAY"
+      timing_data: "arrival time" # In the summary file (.yaml) show the Tarrival across the reports. Alternatives are [required time|slack] 
+      data_type: "Max" # In the summary file (.yaml) show the maximum values of timing across all the reports. Alternatives are [Average|Min] 
+    csv:
+      name: "./reports/summary/timing/table/clb.csv"
+      append: true
+      variable:
+        - "in->lut4.out"
+      timing_data: "arrival time" # In the summary file (.yaml) show the Tarrival across the reports. Alternatives are [required time|slack] 
+    timing_tasks: # Define the name of report timing tasks from which this summary (.csv) should extract timing 
+      - "module_clb_lut4"
+  - name: LUT_OUT0_TO_FF_D_DELAY # This will be the name appear in the summary file (.yaml or .csv). In csv, always show min, max, average. 
+    distribution: # Report distribution of the timing paths 
+      table: "./reports/summary/timing/summary/clb_lut4_to_ff_dist.csv"
+      histogram: "./reports/summary/timing/histogram/clb_lut_to_ff_dist.png"
+    yaml:
+      name: "./reports/summary/timing/arch_var/clb.yaml"
+      append: true
+      variable:
+        - "LUT_OUT_TO_FF_D_DELAY"
+      timing_data: "arrival time" # In the summary file (.yaml) show the Tarrival across the reports. Alternatives are [required time|slack] 
+      data_type: "Max" # In the summary file (.yaml) show the maximum values of timing across all the reports. Alternatives are [Average|Min] 
+    csv:
+      name: "./reports/summary/timing/table/clb.csv"
+      append: true
+      variable:
+        - "lut.out->ff.D"
+      timing_data: "arrival time" # In the summary file (.yaml) show the Tarrival across the reports. Alternatives are [required time|slack] 
+    timing_tasks: # Define the name of report timing tasks from which this summary (.csv) should extract timing 
+      - "module_clb_lut2ff"
+
+  - name: LUT4_OUT_TO_FLE_OUT_DELAY # This will be the name appear in the summary file (.yaml or .csv). In csv, always show min, max, average. 
+    distribution: # Report distribution of the timing paths 
+      table: "./reports/summary/timing/summary/clb_lut4ff_to_out_dist.csv"
+      histogram: "./reports/summary/timing/histogram/clb_lut4ff_to_out_dist.png"
+    yaml:
+      name: "./reports/summary/timing/arch_var/clb.yaml"
+      append: true
+      variable:
+        - "LUT4_OUT_TO_FLE_OUT_DELAY"
+      timing_data: "arrival time" # In the summary file (.yaml) show the Tarrival across the reports. Alternatives are [required time|slack] 
+      data_type: "Max" # In the summary file (.yaml) show the maximum values of timing across all the reports. Alternatives are [Average|Min] 
+    csv:
+      name: "./reports/summary/timing/table/clb.csv"
+      append: true
+      variable:
+        - "lut4.out->le.out"
+      timing_data: "arrival time" # In the summary file (.yaml) show the Tarrival across the reports. Alternatives are [required time|slack] 
+    timing_tasks: # Define the name of report timing tasks from which this summary (.csv) should extract timing 
+      - "module_clb_lut2leout"
+      - "module_clb_ff2leout"
+
+  - name: LUT5_OUT_TO_FLE_OUT_DELAY # This will be the name appear in the summary file (.yaml or .csv). In csv, always show min, max, average. 
+    distribution: # Report distribution of the timing paths 
+      table: "./reports/summary/timing/summary/clb_lut4ff_to_out_dist.csv"
+      histogram: "./reports/summary/timing/histogram/clb_lut4ff_to_out_dist.png"
+    yaml:
+      name: "./reports/summary/timing/arch_var/clb.yaml"
+      append: true
+      variable:
+        - "LUT5_OUT_TO_FLE_OUT_DELAY"
+      timing_data: "arrival time" # In the summary file (.yaml) show the Tarrival across the reports. Alternatives are [required time|slack] 
+      data_type: "Max" # In the summary file (.yaml) show the maximum values of timing across all the reports. Alternatives are [Average|Min] 
+    csv:
+      name: "./reports/summary/timing/table/clb.csv"
+      append: true
+      variable:
+        - "lut5.out->le.out"
+      timing_data: "arrival time" # In the summary file (.yaml) show the Tarrival across the reports. Alternatives are [required time|slack] 
+    timing_tasks: # Define the name of report timing tasks from which this summary (.csv) should extract timing 
+      - "module_clb_lut2leout"
+      - "module_clb_ff2leout"
+  - name: CIN_TO_COUT_DELAY # This will be the name appear in the summary file (.yaml or .csv). In csv, always show min, max, average. 
+    distribution: # Report distribution of the timing paths 
+      table: "./reports/summary/timing/summary/clb_cin_to_cout_dist.csv"
+      histogram: "./reports/summary/timing/histogram/clb_cin_to_cout_dist.png"
+    yaml:
+      name: "./reports/summary/timing/arch_var/clb.yaml"
+      append: true
+      variable:
+        - "ADDER_C2C_DELAY"
+      timing_data: "arrival time" # In the summary file (.yaml) show the Tarrival across the reports. Alternatives are [required time|slack] 
+      data_type: "Max" # In the summary file (.yaml) show the maximum values of timing across all the reports. Alternatives are [Average|Min] 
+    csv:
+      name: "./reports/summary/timing/table/clb.csv"
+      append: true
+      variable:
+        - "le.cin->le.cout"
+      timing_data: "arrival time" # In the summary file (.yaml) show the Tarrival across the reports. Alternatives are [required time|slack] 
+    timing_tasks: # Define the name of report timing tasks from which this summary (.csv) should extract timing 
+      - "module_clb_fle0_cin2cout"
+      - "module_clb_fle1_cin2cout"
+      - "module_clb_fle2_cin2cout"
+      - "module_clb_fle3_cin2cout"
+      - "module_clb_fle4_cin2cout"
+      - "module_clb_fle5_cin2cout"
+      - "module_clb_fle6_cin2cout"
+      - "module_clb_fle7_cin2cout"
+  - name: PINCLK_REG # This will be the name appear in the summary file (.yaml or .csv). In csv, always show min, max, average. 
+    distribution: # Report distribution of the timing paths 
+      table: "./reports/summary/timing/summary/clb_pinclk_reg_dist.csv"
+      histogram: "./reports/summary/timing/histogram/clb_pinclk_reg_dist.png"
+    yaml:
+      name: "./reports/summary/timing/arch_var/clb.yaml"
+      append: true
+      variable:
+        - "PINCLK_REG"
+      timing_data: "arrival time" # In the summary file (.yaml) show the Tarrival across the reports. Alternatives are [required time|slack] 
+      data_type: "Max" # In the summary file (.yaml) show the maximum values of timing across all the reports. Alternatives are [Average|Min] 
+    csv:
+      name: "./reports/summary/timing/table/clb.csv"
+      append: true
+      variable:
+        - "pin_clk to reg"
+      timing_data: "arrival time" # In the summary file (.yaml) show the Tarrival across the reports. Alternatives are [required time|slack] 
+    timing_tasks: # Define the name of report timing tasks from which this summary (.csv) should extract timing 
+      - "module_pin_clk_to_reg_ck" 
