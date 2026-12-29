@@ -82,7 +82,7 @@ report_timing:
     report_file: "./reports/opensta_raw/[netlist_type]/[current_design]/io_ff2fpga_in_timing.rpt"
     path:
       from_pin: 
-        - "[get_pins *io_pi*/u_pff/*/Q]"
+        - "[get_pins grid_io_*/*io_pi*/*/*/*/u_pff/*/Q]"
       to_pin: 
         - "[get_pins grid_io_*/*pin_a2f_o_*]"
       max_delay: 0 #
