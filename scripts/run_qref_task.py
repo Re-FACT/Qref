@@ -705,7 +705,7 @@ def report_timing_summary_tasks(rpt_mgr, task_mgr):
                 rpt_timing_dsgn_name = task_mgr.report_timing_current_design(
                     rpt_timing_task_id, rpt_timing_dsgn_id
                 )
-                if task_mgr.report_timing_contain_timing_path(task_id):
+                if task_mgr.report_timing_contain_timing_path(rpt_timing_task_id):
                     timing_rpt_file = task_mgr.report_timing_report_file(
                         rpt_timing_task_id, rpt_timing_dsgn_id
                     )
