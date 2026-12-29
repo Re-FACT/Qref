@@ -18,7 +18,7 @@ report_timing:
   - name: cbx_mux # Extract timing of connection block routing multiplexers for a specific coordinate
     current_design:
       - "fpga_top"
-    report_file: "../reports/ultimate/[netlist_type]/cb/cbx_mux_timing.rpt"
+    report_file: "../reports/opensta_raw/[netlist_type]/cb/cbx_mux_timing.rpt"
     path:
       from_pin: 
         - "[get_pins fpga_core_inst/tile_1__2_/cbx_1__1_/chan*_in*]"
@@ -32,12 +32,12 @@ report_timing:
       nworst: 1
       max_paths: 1000
     sdc: 
-      - "sdc/disable_timing.tcl"
-      - "sdc/enable_cbx_routing_timing.tcl"
+      - "sdc/cb_timing_sdc/disable_timing.tcl"
+      - "sdc/cb_timing_sdc/enable_cbx_routing_timing.tcl"
   - name: cby_mux # Extract timing of connection block routing multiplexers for a specific coordinate
     current_design:
       - "fpga_top"
-    report_file: "../reports/ultimate/[netlist_type]/cb/cby_mux_timing.rpt"
+    report_file: "./reports/opensta_raw/[netlist_type]/cb/cby_mux_timing.rpt"
     path:
       from_pin: 
         - "[get_pins fpga_core_inst/tile_1__2_/cby_1__1_/chan*_in*]"
@@ -51,12 +51,12 @@ report_timing:
       nworst: 1
       max_paths: 1000
     sdc: 
-      - "sdc/disable_timing.tcl"
-      - "sdc/enable_cby_routing_timing.tcl"
+      - "sdc/cb_timing_sdc/disable_timing.tcl"
+      - "sdc/cb_timing_sdc/enable_cby_routing_timing.tcl"
   - name: cby_ckmux # Extract timing of connection block routing multiplexers for a specific coordinate
     current_design:
       - "fpga_top"
-    report_file: "../reports/ultimate/[netlist_type]/cb/cby_ckmux_timing.rpt"
+    report_file: "./reports/opensta_raw/[netlist_type]/cb/cby_ckmux_timing.rpt"
     path:
       from_pin: 
         - "[get_pins fpga_core_inst/tile_1__2_/cby_1__1_/chan*_in*]"
@@ -69,22 +69,22 @@ report_timing:
       nworst: 1
       max_paths: 1000
     sdc: 
-      - "sdc/disable_timing.tcl"
-      - "sdc/enable_cby_routing_timing.tcl"
+      - "sdc/cb_timing_sdc/disable_timing.tcl"
+      - "sdc/cb_timing_sdc/enable_cby_routing_timing.tcl"
 
 timing_summary:
   - name: CB_DELAY # This will be the name appear in the summary file (.yaml or .csv). In csv, always show min, max, average. 
     distribution: # Report distribution of the timing paths 
-      table: "../../reports/ultimate/[netlist_type]/timing/summary/cb_dist.csv"
-      histogram: "../../reports/ultimate/[netlist_type]/timing/histogram/cb_dist.png"
+      table: "./reports/summary/[netlist_type]/timing/summary/cb_dist.csv"
+      histogram: "./reports/summary/[netlist_type]/timing/histogram/cb_dist.png"
     yaml:
-      name: "../../reports/ultimate/[netlist_type]/timing/arch_var/cb.yaml"
+      name: "./reports/summary/[netlist_type]/timing/arch_var/cb.yaml"
       variable:
         - "CB_MUX_DELAY"
       timing_data: "arrival time" # In the summary file (.yaml) show the Tarrival across the reports. Alternatives are [required time|slack] 
       data_type: "Max" # In the summary file (.yaml) show the maximum values of timing across all the reports. Alternatives are [Average|Min] 
     csv:
-      name: "../../reports/ultimate/[netlist_type]/timing/table/cb.csv"
+      name: "./reports/summary/[netlist_type]/timing/table/cb.csv"
       variable:
         - "cb mux"
       timing_data: "arrival time" # In the summary file (.yaml) show the Tarrival across the reports. Alternatives are [required time|slack] 
@@ -93,17 +93,17 @@ timing_summary:
       - "cby_mux"
   - name: CB_CK_DELAY # This will be the name appear in the summary file (.yaml or .csv). In csv, always show min, max, average. 
     distribution: # Report distribution of the timing paths 
-      table: "../../reports/ultimate/[netlist_type]/timing/summary/cb_ck_dist.csv"
-      histogram: "../../reports/ultimate/[netlist_type]/timing/histogram/cb_ck_dist.png"
+      table: "./reports/summary/[netlist_type]/timing/summary/cb_ck_dist.csv"
+      histogram: "./reports/summary/[netlist_type]/timing/histogram/cb_ck_dist.png"
     yaml:
-      name: "../../reports/ultimate/[netlist_type]/timing/arch_var/cb.yaml"
+      name: "./reports/summary/[netlist_type]/timing/arch_var/cb.yaml"
       append: true
       variable:
         - "CB_CKMUX_DELAY"
       timing_data: "arrival time" # In the summary file (.yaml) show the Tarrival across the reports. Alternatives are [required time|slack] 
       data_type: "Max" # In the summary file (.yaml) show the maximum values of timing across all the reports. Alternatives are [Average|Min] 
     csv:
-      name: "../../reports/ultimate/[netlist_type]/timing/table/cb.csv"
+      name: "./reports/summary/[netlist_type]/timing/table/cb.csv"
       append: true
       variable:
         - "cb ckmux"
