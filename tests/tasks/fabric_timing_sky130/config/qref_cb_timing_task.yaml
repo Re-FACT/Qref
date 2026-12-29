@@ -19,7 +19,7 @@ report_timing:
     tool: opensta
     current_design:
       - "fpga_top"
-    report_file: "../reports/opensta_raw/[netlist_type]/cb/cbx_mux_timing.rpt"
+    report_file: "./reports/opensta_raw/[netlist_type]/cb/cbx_mux_timing.rpt"
     path:
       from_pin: 
         - "[get_pins fpga_core_inst/tile_1__2_/cbx_1__1_/chan*_in*]"
