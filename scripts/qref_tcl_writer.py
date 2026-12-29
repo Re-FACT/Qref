@@ -814,7 +814,7 @@ class QrefTclWriter:
                 elif self.__tcl_pin_contain_ranged_index(query):
                     pin_name = self.__tcl_pin_name(query)
                     for ipin in self.__tcl_pin_range(query):
-                        query = f"[deep_pins {{{pin_name}[{ipin}]}}]"
+                        query = f"[inner_leaf_pins [deep_pins {{{pin_name}[{ipin}]}}]]"
                         fp.write(f"set {group_var} [concat {group} {query}]\n")
                 else:
                     fp.write(f"set {group_var} [concat {group} {query}]\n")
@@ -834,7 +834,7 @@ class QrefTclWriter:
                 elif self.__tcl_pin_contain_ranged_index(query):
                     pin_name = self.__tcl_pin_name(query)
                     for ipin in self.__tcl_pin_range(query):
-                        query = f"[deep_pins {{{pin_name}[{ipin}]}}]"
+                        query = f"[inner_leaf_pins [deep_pins {{{pin_name}[{ipin}]}}]]"
                         fp.write(f"set {group_var} [concat {group} {query}]\n")
                 else:
                     fp.write(f"set {group_var} [concat {group} {query}]\n")
