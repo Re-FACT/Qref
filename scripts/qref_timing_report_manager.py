@@ -75,6 +75,7 @@ class QrefTimingReportManager:
     # Parse the timing reports under a defined taskpattern = re.compile(r'leak\s*power', re.IGNORECASE)
     def __parse_timing_report__(self, task_idx, design_name, rpt_file):
         curr_state = self.__TRPT_PARSE_START_
+        logging.info(f"Analyzing raw timing report: {rpt_file}")
         with open(rpt_file, encoding="utf-8", mode="r") as frpt:
             line_no = 0
             ptrcnt = 0
@@ -172,6 +173,7 @@ class QrefTimingReportManager:
             self.__parse_timing_report__(
                 task_idx, self.__qref_timing_report_designs_[task_idx][rpt_file], rpt_file
             )
+        logging.info(f"Analyzing timing data")
         self.__analyze_timing_data__(task_idx)
 
     # Calculate the max, min and average for the timing data
@@ -245,7 +247,8 @@ class QrefTimingReportManager:
         if append2file:
             file_write_type = "a"
         # Create directories if does not exist
-        logging.info(f"Generating timing summary table (after scaling):\n\t{yaml_file}")
+        if not append2file:
+            logging.info(f"Generating timing summary table (after scaling):\n\t{yaml_file}")
         os.makedirs(os.path.dirname(yaml_file), exist_ok=True)
         with open(yaml_file, file_write_type) as yfile:
             for yvar in yvars:
@@ -266,7 +269,8 @@ class QrefTimingReportManager:
         if append2file:
             file_write_type = "a"
         # Create directories if does not exist
-        logging.info(f"Generating timing summary table (no scaling):\n\t{csv_file}")
+        if not append2file:
+            logging.info(f"Generating timing summary table (no scaling):\n\t{csv_file}")
         os.makedirs(os.path.dirname(csv_file), exist_ok=True)
         with open(csv_file, file_write_type) as csvf:
             spamwriter = csv.writer(csvf, delimiter=",", quotechar="|", quoting=csv.QUOTE_MINIMAL)
