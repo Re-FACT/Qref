@@ -66,6 +66,7 @@ report_timing:
       - "sdc/enable_sbx_L2_timing.tcl"
 
   - name: sbx_L4_mux # Extract timing of connection block routing multiplexers
+    tool: opensta
     current_design:
       - "fpga_top"
     report_file: "./reports/opensta_raw/[netlist_type]/sb/sbx_L4_mux_timing.rpt"
