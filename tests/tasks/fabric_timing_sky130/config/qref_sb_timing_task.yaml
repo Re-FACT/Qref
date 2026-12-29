@@ -1,0 +1,489 @@
+technology:
+  # Must be a valid corner defined in the pdk configuration file
+  corner: tt_025C_1v80
+  
+netlist:
+  root: "./netlist"
+  exclude:
+    - "fabric_netlists.v"
+    - "sky130_fd_sc_hd.v"
+  type: gl
+  on_chip_variation: false
+
+rc_parasitics:
+  root: "./spef"
+  include: false
+
+report_timing:
+  - name: sbx_L1_mux # Extract timing of connection block routing multiplexers
+    current_design:
+      - "fpga_top"
+    report_file: "../reports/ultimate/[netlist_type]/sb/sbx_L1_mux_timing.rpt"
+    path:
+      from_pin:
+        - "fpga_core_inst/*tile_1__1_/sb*/chanx_left_in[0:5]"
+        - "[get_pins fpga_core_inst/*tile_1__1_/sb*/*grid*]"
+      to_pin:
+        - "fpga_core_inst/*tile_2__1_/sb*/chanx_left_in[0:5]"
+      max_delay: 0 #
+      min_delay: 100 # [ns]
+      delay_type: "comb_max" # comb_max|comb_min|setup|hold
+      clock_group: "CLK0" # specify the clock group if delay type is setup or hold
+      nworst: 1
+      max_paths: 100
+    sdc: 
+      - "sdc/disable_timing.tcl"
+      - "sdc/enable_sbx_L1_timing.tcl"
+
+  # For L2, it is time consuming to sweep all the paths (unlike the L1 wires)
+  # We want to have the delay of strict L2 wires, which includes 1 mux and a L2 metal wire
+  # Therefore, we should restrict the through pins
+  - name: sbx_L2_mux # Extract timing of connection block routing multiplexers
+    current_design:
+      - "fpga_top"
+    report_file: "../reports/ultimate/[netlist_type]/sb/sbx_L2_mux_timing.rpt"
+    path:
+      from_pin:
+        - "fpga_core_inst/*tile_1__1_/sb*/chanx_left_in[6:13]"
+        - "[get_pins fpga_core_inst/*tile_1__1_/sb*/*grid*]"
+      to_pin:
+        - "fpga_core_inst/*tile_3__1_/sb*/chanx_left_in[7]"
+        - "fpga_core_inst/*tile_3__1_/sb*/chanx_left_in[9]"
+        - "fpga_core_inst/*tile_3__1_/sb*/chanx_left_in[11]"
+        - "fpga_core_inst/*tile_3__1_/sb*/chanx_left_in[13]"
+      through_pin:
+        - "fpga_core_inst/*tile_3__1_/sb*/chanx_left_in[6:13]"
+      max_delay: 0 #
+      min_delay: 100 # [ns]
+      delay_type: "comb_max" # comb_max|comb_min|setup|hold
+      clock_group: "CLK0" # specify the clock group if delay type is setup or hold
+      nworst: 1
+      max_paths: 100
+    sdc: 
+      - "sdc/disable_timing.tcl"
+      - "sdc/enable_sbx_L2_timing.tcl"
+
+  - name: sbx_L4_mux # Extract timing of connection block routing multiplexers
+    current_design:
+      - "fpga_top"
+    report_file: "../reports/ultimate/[netlist_type]/sb/sbx_L4_mux_timing.rpt"
+    path:
+      from_pin:
+        - "fpga_core_inst/*tile_1__1_/sb*/chanx_left_in[12:31]"
+        - "[get_pins fpga_core_inst/*tile_1__1_/sb*/*grid*]"
+      to_pin:
+        - "fpga_core_inst/*tile_5__1_/sb*/chanx_left_in[15]"
+        - "fpga_core_inst/*tile_5__1_/sb*/chanx_left_in[19]"
+        - "fpga_core_inst/*tile_5__1_/sb*/chanx_left_in[23]"
+        - "fpga_core_inst/*tile_5__1_/sb*/chanx_left_in[27]"
+        - "fpga_core_inst/*tile_5__1_/sb*/chanx_left_in[31]"
+      through_pin:
+        - "fpga_core_inst/*tile_2__1_/sb*/chanx_left_in[12:31]"
+        - "fpga_core_inst/*tile_3__1_/sb*/chanx_left_in[12:31]"
+        - "fpga_core_inst/*tile_4__1_/sb*/chanx_left_in[12:31]"
+      max_delay: 0 #
+      min_delay: 100 # [ns]
+      delay_type: "comb_max" # comb_max|comb_min|setup|hold
+      clock_group: "CLK0" # specify the clock group if delay type is setup or hold
+      nworst: 1
+      max_paths: 100
+    sdc: 
+      - "sdc/disable_timing.tcl"
+      - "sdc/enable_sbx_L4_timing.tcl"
+
+# TODO: Add timing paths for internal drivers
+
+  - name: sbx_clkmux_lvl0to1 # Extract timing of connection block routing multiplexers
+    current_design:
+      - "fpga_top"
+    report_file: "../reports/ultimate/[netlist_type]/sb/sbx_clkmux_lvl0to1_timing.rpt"
+    path:
+      from_pin:
+        - "fpga_core_inst/*tile_1__4_/sb*/chanx_left_in[32:39]"
+      to_pin:
+        - "fpga_core_inst/*tile_1__4_/sb*/chany_top_out[32:39]"
+        - "fpga_core_inst/*tile_1__4_/sb*/chany_bottom_out[32:39]"
+      max_delay: 0 #
+      min_delay: 100 # [ns]
+      delay_type: "comb_max" # comb_max|comb_min|setup|hold
+      clock_group: "CLK0" # specify the clock group if delay type is setup or hold
+      nworst: 1
+      max_paths: 100
+    sdc: 
+      - "sdc/disable_timing.tcl"
+      - "sdc/enable_sbx_clk_timing.tcl"
+
+  - name: sbx_rstmux_lvl0to1 # Extract timing of connection block routing multiplexers
+    current_design:
+      - "fpga_top"
+    report_file: "../reports/ultimate/[netlist_type]/sb/sbx_rstmux_lvl0to1_timing.rpt"
+    path:
+      from_pin:
+        - "fpga_core_inst/*tile_1__4_/sb*/chanx_left_in[40:41]"
+      to_pin:
+        - "fpga_core_inst/*tile_1__4_/sb*/chany_top_out[40:41]"
+        - "fpga_core_inst/*tile_1__4_/sb*/chany_bottom_out[40:41]"
+      max_delay: 0 #
+      min_delay: 100 # [ns]
+      delay_type: "comb_max" # comb_max|comb_min|setup|hold
+      clock_group: "CLK0" # specify the clock group if delay type is setup or hold
+      nworst: 1
+      max_paths: 100
+    sdc: 
+      - "sdc/disable_timing.tcl"
+      - "sdc/enable_sbx_clk_timing.tcl"
+
+  - name: sbx_clkmux_lvl0 # Extract timing of connection block routing multiplexers
+    current_design:
+      - "fpga_top"
+    report_file: "../reports/ultimate/[netlist_type]/sb/sbx_clkmux_lvl0_timing.rpt"
+    path:
+      from_pin:
+        - "fpga_core_inst/*tile_0__4_/sb*/chanx_left_in[32:39]"
+      to_pin:
+        - "fpga_core_inst/*tile_16__4_/sb*/chanx_left_in[32:39]"
+      through_pin:
+        - "fpga_core_inst/*tile_1__4_/sb*/chanx_left_in[32:39]"
+        - "fpga_core_inst/*tile_2__4_/sb*/chanx_left_in[32:39]"
+        - "fpga_core_inst/*tile_3__4_/sb*/chanx_left_in[32:39]"
+        - "fpga_core_inst/*tile_4__4_/sb*/chanx_left_in[32:39]"
+        - "fpga_core_inst/*tile_5__4_/sb*/chanx_left_in[32:39]"
+        - "fpga_core_inst/*tile_6__4_/sb*/chanx_left_in[32:39]"
+        - "fpga_core_inst/*tile_7__4_/sb*/chanx_left_in[32:39]"
+        - "fpga_core_inst/*tile_8__4_/sb*/chanx_left_in[32:39]"
+        - "fpga_core_inst/*tile_9__4_/sb*/chanx_left_in[32:39]"
+        - "fpga_core_inst/*tile_10__4_/sb*/chanx_left_in[32:39]"
+        - "fpga_core_inst/*tile_11__4_/sb*/chanx_left_in[32:39]"
+        - "fpga_core_inst/*tile_12__4_/sb*/chanx_left_in[32:39]"
+        - "fpga_core_inst/*tile_13__4_/sb*/chanx_left_in[32:39]"
+        - "fpga_core_inst/*tile_14__4_/sb*/chanx_left_in[32:39]"
+        - "fpga_core_inst/*tile_15__4_/sb*/chanx_left_in[32:39]"
+      max_delay: 0 #
+      min_delay: 100 # [ns]
+      delay_type: "comb_max" # comb_max|comb_min|setup|hold
+      clock_group: "CLK0" # specify the clock group if delay type is setup or hold
+      nworst: 1
+      max_paths: 100
+    sdc: 
+      - "sdc/disable_timing.tcl"
+      - "sdc/enable_sbx_clk_lvl0_timing.tcl"
+
+  - name: sbx_rstmux_lvl0 # Extract timing of connection block routing multiplexers
+    current_design:
+      - "fpga_top"
+    report_file: "../reports/ultimate/[netlist_type]/sb/sbx_rstmux_lvl0_timing.rpt"
+    path:
+      from_pin:
+        - "fpga_core_inst/*tile_0__4_/sb*/chanx_left_in[40:41]"
+      to_pin:
+        - "fpga_core_inst/*tile_16__4_/sb*/chanx_left_in[40:41]"
+      through_pin:
+        - "fpga_core_inst/*tile_1__4_/sb*/chanx_left_in[40:41]"
+        - "fpga_core_inst/*tile_2__4_/sb*/chanx_left_in[40:41]"
+        - "fpga_core_inst/*tile_3__4_/sb*/chanx_left_in[40:41]"
+        - "fpga_core_inst/*tile_4__4_/sb*/chanx_left_in[40:41]"
+        - "fpga_core_inst/*tile_5__4_/sb*/chanx_left_in[40:41]"
+        - "fpga_core_inst/*tile_6__4_/sb*/chanx_left_in[40:41]"
+        - "fpga_core_inst/*tile_7__4_/sb*/chanx_left_in[40:41]"
+        - "fpga_core_inst/*tile_8__4_/sb*/chanx_left_in[40:41]"
+        - "fpga_core_inst/*tile_9__4_/sb*/chanx_left_in[40:41]"
+        - "fpga_core_inst/*tile_10__4_/sb*/chanx_left_in[40:41]"
+        - "fpga_core_inst/*tile_11__4_/sb*/chanx_left_in[40:41]"
+        - "fpga_core_inst/*tile_12__4_/sb*/chanx_left_in[40:41]"
+        - "fpga_core_inst/*tile_13__4_/sb*/chanx_left_in[40:41]"
+        - "fpga_core_inst/*tile_14__4_/sb*/chanx_left_in[40:41]"
+        - "fpga_core_inst/*tile_15__4_/sb*/chanx_left_in[40:41]"
+      max_delay: 0 #
+      min_delay: 100 # [ns]
+      delay_type: "comb_max" # comb_max|comb_min|setup|hold
+      clock_group: "CLK0" # specify the clock group if delay type is setup or hold
+      nworst: 1
+      max_paths: 100
+    sdc: 
+      - "sdc/disable_timing.tcl"
+      - "sdc/enable_sbx_clk_lvl0_timing.tcl"
+
+  - name: sby_L1_mux # Extract timing of connection block routing multiplexers
+    current_design:
+      - "fpga_top"
+    report_file: "../reports/ultimate/[netlist_type]/sb/sby_L1_mux_timing.rpt"
+    path:
+      from_pin:
+        - "fpga_core_inst/*tile_1__2_/sb*/chany_bottom_in[0:5]"
+        - "[get_pins fpga_core_inst/*tile_1__2_/sb*/*grid*]"
+      to_pin:
+        - "fpga_core_inst/*tile_1__3_/sb*/chany_bottom_in[0:5]"
+      max_delay: 0 #
+      min_delay: 100 # [ns]
+      delay_type: "comb_max" # comb_max|comb_min|setup|hold
+      clock_group: "CLK0" # specify the clock group if delay type is setup or hold
+      nworst: 1
+      max_paths: 100
+    sdc: 
+      - "sdc/disable_timing.tcl"
+      - "sdc/enable_sby_L1_timing.tcl"
+
+  - name: sby_L2_mux # Extract timing of connection block routing multiplexers
+    current_design:
+      - "fpga_top"
+    report_file: "../reports/ultimate/[netlist_type]/sb/sby_L2_mux_timing.rpt"
+    path:
+      from_pin:
+        - "fpga_core_inst/*tile_1__2_/sb*/chany_bottom_in[6:11]"
+        - "[get_pins fpga_core_inst/*tile_1__2_/sb*/*grid*]"
+      to_pin:
+        - "fpga_core_inst/*tile_1__4_/sb*/chany_bottom_in[7]"
+        - "fpga_core_inst/*tile_1__4_/sb*/chany_bottom_in[9]"
+        - "fpga_core_inst/*tile_1__4_/sb*/chany_bottom_in[11]"
+      through_pin:
+        - "fpga_core_inst/*tile_1__3_/sb*/chany_bottom_in[6:11]"
+      max_delay: 0 #
+      min_delay: 100 # [ns]
+      delay_type: "comb_max" # comb_max|comb_min|setup|hold
+      clock_group: "CLK0" # specify the clock group if delay type is setup or hold
+      nworst: 1
+      max_paths: 100
+    sdc: 
+      - "sdc/disable_timing.tcl"
+      - "sdc/enable_sby_L2_timing.tcl"
+
+  - name: sby_L4_mux # Extract timing of connection block routing multiplexers
+    current_design:
+      - "fpga_top"
+    report_file: "../reports/ultimate/[netlist_type]/sb/sby_L4_mux_timing.rpt"
+    path:
+      from_pin:
+        - "fpga_core_inst/*tile_1__2_/sb*/chany_bottom_in[12:31]"
+        - "[get_pins fpga_core_inst/*tile_1__2_/sb*/*grid*]"
+      to_pin:
+        - "fpga_core_inst/*tile_1__6_/sb*/chany_bottom_in[15]"
+        - "fpga_core_inst/*tile_1__6_/sb*/chany_bottom_in[19]"
+        - "fpga_core_inst/*tile_1__6_/sb*/chany_bottom_in[23]"
+        - "fpga_core_inst/*tile_1__6_/sb*/chany_bottom_in[27]"
+        - "fpga_core_inst/*tile_1__6_/sb*/chany_bottom_in[31]"
+      through_pin:
+        - "fpga_core_inst/*tile_1__3_/sb*/chany_bottom_in[12:31]"
+        - "fpga_core_inst/*tile_1__4_/sb*/chany_bottom_in[12:31]"
+        - "fpga_core_inst/*tile_1__5_/sb*/chany_bottom_in[12:31]"
+      max_delay: 0 #
+      min_delay: 100 # [ns]
+      delay_type: "comb_max" # comb_max|comb_min|setup|hold
+      clock_group: "CLK0" # specify the clock group if delay type is setup or hold
+      nworst: 1
+      max_paths: 100
+    sdc: 
+      - "sdc/disable_timing.tcl"
+      - "sdc/enable_sby_L4_timing.tcl"
+  - name: sby_clkmux_lvl1_north # Extract timing of connection block routing multiplexers
+    current_design:
+      - "fpga_top"
+    report_file: "../reports/ultimate/[netlist_type]/sb/sby_clkmux_lvl1_north_timing.rpt"
+    path:
+      from_pin:
+        - "fpga_core_inst/*tile_1__4_/sb*/chany_top_out[32:39]"
+      to_pin:
+        - "fpga_core_inst/*tile_1__8_/sb*/chany_top_out[32:39]"
+      through_pin:
+        - "fpga_core_inst/*tile_1__5_/sb*/chany_top_out[32:39]"
+        - "fpga_core_inst/*tile_1__6_/sb*/chany_top_out[32:39]"
+        - "fpga_core_inst/*tile_1__7_/sb*/chany_top_out[32:39]"
+      max_delay: 0 #
+      min_delay: 100 # [ns]
+      delay_type: "comb_max" # comb_max|comb_min|setup|hold
+      clock_group: "CLK0" # specify the clock group if delay type is setup or hold
+      nworst: 1
+      max_paths: 100
+    sdc: 
+      - "sdc/disable_timing.tcl"
+      - "sdc/enable_sby_clk_timing.tcl"
+  - name: sby_clkmux_lvl1_south # Extract timing of connection block routing multiplexers
+    current_design:
+      - "fpga_top"
+    report_file: "../reports/ultimate/[netlist_type]/sb/sby_clkmux_lvl1_south_timing.rpt"
+    path:
+      from_pin:
+        - "fpga_core_inst/*tile_1__4_/sb*/chany_bottom_out[32:39]"
+      to_pin:
+        - "fpga_core_inst/*tile_1__1_/sb*/chany_bottom_out[32:39]"
+      through_pin:
+        - "fpga_core_inst/*tile_1__3_/sb*/chany_bottom_out[32:39]"
+        - "fpga_core_inst/*tile_1__2_/sb*/chany_bottom_out[32:39]"
+      max_delay: 0 #
+      min_delay: 100 # [ns]
+      delay_type: "comb_max" # comb_max|comb_min|setup|hold
+      clock_group: "CLK0" # specify the clock group if delay type is setup or hold
+      nworst: 1
+      max_paths: 100
+    sdc: 
+      - "sdc/disable_timing.tcl"
+      - "sdc/enable_sby_clk_timing.tcl"
+
+  - name: sby_rstmux_lvl1_north # Extract timing of connection block routing multiplexers
+    current_design:
+      - "fpga_top"
+    report_file: "../reports/ultimate/[netlist_type]/sb/sby_rstmux_lvl1_north_timing.rpt"
+    path:
+      from_pin:
+        - "fpga_core_inst/*tile_1__4_/sb*/chany_top_out[40:41]"
+      to_pin:
+        - "fpga_core_inst/*tile_1__8_/sb*/chany_top_out[40:41]"
+      through_pin:
+        - "fpga_core_inst/*tile_1__5_/sb*/chany_top_out[40:41]"
+        - "fpga_core_inst/*tile_1__6_/sb*/chany_top_out[40:41]"
+        - "fpga_core_inst/*tile_1__7_/sb*/chany_top_out[40:41]"
+      max_delay: 0 #
+      min_delay: 100 # [ns]
+      delay_type: "comb_max" # comb_max|comb_min|setup|hold
+      clock_group: "CLK0" # specify the clock group if delay type is setup or hold
+      nworst: 1
+      max_paths: 100
+    sdc: 
+      - "sdc/disable_timing.tcl"
+      - "sdc/enable_sby_clk_timing.tcl"
+  - name: sby_rstmux_lvl1_south # Extract timing of connection block routing multiplexers
+    current_design:
+      - "fpga_top"
+    report_file: "../reports/ultimate/[netlist_type]/sb/sby_rstmux_lvl1_south_timing.rpt"
+    path:
+      from_pin:
+        - "fpga_core_inst/*tile_1__4_/sb*/chany_bottom_out[40:41]"
+      to_pin:
+        - "fpga_core_inst/*tile_1__1_/sb*/chany_bottom_out[40:41]"
+      through_pin:
+        - "fpga_core_inst/*tile_1__3_/sb*/chany_bottom_out[40:41]"
+        - "fpga_core_inst/*tile_1__2_/sb*/chany_bottom_out[40:41]"
+      max_delay: 0 #
+      min_delay: 100 # [ns]
+      delay_type: "comb_max" # comb_max|comb_min|setup|hold
+      clock_group: "CLK0" # specify the clock group if delay type is setup or hold
+      nworst: 1
+      max_paths: 100
+    sdc: 
+      - "sdc/disable_timing.tcl"
+      - "sdc/enable_sby_clk_timing.tcl"
+
+timing_summary:
+  - name: L1_SB_MUX_DELAY # This will be the name appear in the summary file (.yaml or .csv). In csv, always show min, max, average. 
+    distribution: # Report distribution of the timing paths 
+      table: "../../reports/ultimate/[netlist_type]/timing/summary/sb_L1_mux_dist.csv"
+      histogram: "../../reports/ultimate/[netlist_type]/timing/histogram/sb_L1_mux_dist.png"
+    yaml:
+      name: "../../reports/ultimate/[netlist_type]/timing/arch_var/sb.yaml"
+      variable:
+        - "L1_SB_MUX_DELAY"
+      timing_data: "arrival time" # In the summary file (.yaml) show the Tarrival across the reports. Alternatives are [required time|slack] 
+      data_type: "Max" # In the summary file (.yaml) show the maximum values of timing across all the reports. Alternatives are [Average|Min] 
+    csv:
+      name: "../../reports/ultimate/[netlist_type]/timing/table/sb.csv"
+      variable:
+        - "L1 mux"
+      timing_data: "arrival time" # In the summary file (.yaml) show the Tarrival across the reports. Alternatives are [required time|slack] 
+    timing_tasks: # Define the name of report timing tasks from which this summary (.csv) should extract timing 
+      - "sbx_L1_mux"
+      - "sby_L1_mux"
+  - name: L2_SB_MUX_DELAY # This will be the name appear in the summary file (.yaml or .csv). In csv, always show min, max, average. 
+    distribution: # Report distribution of the timing paths 
+      table: "../../reports/ultimate/[netlist_type]/timing/summary/sb_L2_mux_dist.csv"
+      histogram: "../../reports/ultimate/[netlist_type]/timing/histogram/sb_L2_mux_dist.png"
+    yaml:
+      name: "../../reports/ultimate/[netlist_type]/timing/arch_var/sb.yaml"
+      append: true
+      variable:
+        - "L2_SB_MUX_DELAY"
+      timing_data: "arrival time" # In the summary file (.yaml) show the Tarrival across the reports. Alternatives are [required time|slack] 
+      data_type: "Max" # In the summary file (.yaml) show the maximum values of timing across all the reports. Alternatives are [Average|Min] 
+    csv:
+      name: "../../reports/ultimate/[netlist_type]/timing/table/sb.csv"
+      append: true
+      variable:
+        - "L2 mux"
+      timing_data: "arrival time" # In the summary file (.yaml) show the Tarrival across the reports. Alternatives are [required time|slack] 
+    timing_tasks: # Define the name of report timing tasks from which this summary (.csv) should extract timing 
+      - "sbx_L2_mux"
+      - "sby_L2_mux"
+  - name: L4_SB_MUX_DELAY # This will be the name appear in the summary file (.yaml or .csv). In csv, always show min, max, average. 
+    distribution: # Report distribution of the timing paths 
+      table: "../../reports/ultimate/[netlist_type]/timing/summary/sb_L4_mux_dist.csv"
+      histogram: "../../reports/ultimate/[netlist_type]/timing/histogram/sb_L4_mux_dist.png"
+    yaml:
+      name: "../../reports/ultimate/[netlist_type]/timing/arch_var/sb.yaml"
+      append: true
+      variable:
+        - "L4_SB_MUX_DELAY"
+      timing_data: "arrival time" # In the summary file (.yaml) show the Tarrival across the reports. Alternatives are [required time|slack] 
+      data_type: "Max" # In the summary file (.yaml) show the maximum values of timing across all the reports. Alternatives are [Average|Min] 
+    csv:
+      name: "../../reports/ultimate/[netlist_type]/timing/table/sb.csv"
+      append: true
+      variable:
+        - "L4 mux"
+      timing_data: "arrival time" # In the summary file (.yaml) show the Tarrival across the reports. Alternatives are [required time|slack] 
+    timing_tasks: # Define the name of report timing tasks from which this summary (.csv) should extract timing 
+      - "sbx_L4_mux"
+      - "sby_L4_mux"
+  - name: SB_CKMUX_LVL0_DELAY # This will be the name appear in the summary file (.yaml or .csv). In csv, always show min, max, average. 
+    distribution: # Report distribution of the timing paths 
+      table: "../../reports/ultimate/[netlist_type]/timing/summary/sb_ckmux_lvl0_dist.csv"
+      histogram: "../../reports/ultimate/[netlist_type]/timing/histogram/sb_ckmux_lvl0_dist.png"
+    yaml:
+      name: "../../reports/ultimate/[netlist_type]/timing/arch_var/sb.yaml"
+      append: true
+      variable:
+        - "SB_CKMUX_LVL0_DELAY"
+      timing_data: "arrival time" # In the summary file (.yaml) show the Tarrival across the reports. Alternatives are [required time|slack] 
+      data_type: "Max" # In the summary file (.yaml) show the maximum values of timing across all the reports. Alternatives are [Average|Min] 
+    csv:
+      name: "../../reports/ultimate/[netlist_type]/timing/table/sb.csv"
+      append: true
+      variable:
+        - "SB CK mux lvl0"
+      timing_data: "arrival time" # In the summary file (.yaml) show the Tarrival across the reports. Alternatives are [required time|slack] 
+    timing_tasks: # Define the name of report timing tasks from which this summary (.csv) should extract timing 
+      - "sbx_clkmux_lvl0"
+      - "sbx_rstmux_lvl0"
+  - name: SB_CKMUX_LVL0TO1_DELAY # This will be the name appear in the summary file (.yaml or .csv). In csv, always show min, max, average. 
+    distribution: # Report distribution of the timing paths 
+      table: "../../reports/ultimate/[netlist_type]/timing/summary/sb_ckmux_lvl0to1_dist.csv"
+      histogram: "../../reports/ultimate/[netlist_type]/timing/histogram/sb_ckmux_lvl0to1_dist.png"
+    yaml:
+      name: "../../reports/ultimate/[netlist_type]/timing/arch_var/sb.yaml"
+      append: true
+      variable:
+        - "SB_CKMUX_LVL0TO1_DELAY"
+      timing_data: "arrival time" # In the summary file (.yaml) show the Tarrival across the reports. Alternatives are [required time|slack] 
+      data_type: "Max" # In the summary file (.yaml) show the maximum values of timing across all the reports. Alternatives are [Average|Min] 
+    csv:
+      name: "../../reports/ultimate/[netlist_type]/timing/table/sb.csv"
+      append: true
+      variable:
+        - "SB CK mux lvl0to1"
+      timing_data: "arrival time" # In the summary file (.yaml) show the Tarrival across the reports. Alternatives are [required time|slack] 
+    report_parser:
+      allow_unconstrained_path: true # By assume all the paths in the timing report are constrained. As result, date required time and slack should be included. When enabled, data required time and slack are not necessary in the timing reports. By default, the data required time is set to 0
+    timing_tasks: # Define the name of report timing tasks from which this summary (.csv) should extract timing 
+      - "sbx_clkmux_lvl0to1"
+      - "sbx_rstmux_lvl0to1"
+  - name: SB_CKMUX_LVL1_DELAY # This will be the name appear in the summary file (.yaml or .csv). In csv, always show min, max, average. 
+    distribution: # Report distribution of the timing paths 
+      table: "../../reports/ultimate/[netlist_type]/timing/summary/sb_ckmux_lvl1_dist.csv"
+      histogram: "../../reports/ultimate/[netlist_type]/timing/histogram/sb_ckmux_lvl1_dist.png"
+    yaml:
+      name: "../../reports/ultimate/[netlist_type]/timing/arch_var/sb.yaml"
+      append: true
+      variable:
+        - "SB_CKMUX_LVL1_DELAY"
+      timing_data: "arrival time" # In the summary file (.yaml) show the Tarrival across the reports. Alternatives are [required time|slack] 
+      data_type: "Max" # In the summary file (.yaml) show the maximum values of timing across all the reports. Alternatives are [Average|Min] 
+    csv:
+      name: "../../reports/ultimate/[netlist_type]/timing/table/sb.csv"
+      append: true
+      variable:
+        - "SB CK mux lvl1"
+      timing_data: "arrival time" # In the summary file (.yaml) show the Tarrival across the reports. Alternatives are [required time|slack] 
+    report_parser:
+      allow_unconstrained_path: true # By assume all the paths in the timing report are constrained. As result, date required time and slack should be included. When enabled, data required time and slack are not necessary in the timing reports. By default, the data required time is set to 0
+    timing_tasks: # Define the name of report timing tasks from which this summary (.csv) should extract timing 
+      - "sby_clkmux_lvl1_north"
+      - "sby_clkmux_lvl1_south"
+      - "sby_rstmux_lvl1_north"
+      - "sby_rstmux_lvl1_south"
