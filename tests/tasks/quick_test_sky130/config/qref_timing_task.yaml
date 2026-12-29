@@ -73,9 +73,9 @@ report_timing:
     report_file: "reports/opensta_raw/gl/[current_design]/clb_lut2ff_timing.rpt"
     path:
       from_pin:
-        - "[get_pins grid_clb_*__*_/*fle*/*frac_logic*/*frac_logic_out*]"
+        - "[get_pins grid_clb_*__*_/*fle*/*/*frac_logic*/*frac_logic_out*]"
       to_pin:
-        - "[get_pins grid_clb_*__*_/*fle*/*ff*/*/D*]"
+        - "[get_pins */u_pff/*/D]"
       max_delay: 0 #
       min_delay: 100 # [ns]
       delay_type: "comb_max" # comb_max|comb_min|setup|hold
@@ -96,7 +96,7 @@ report_timing:
     report_file: "reports/opensta_raw/gl/[current_design]/clb_lut2leout_timing.rpt"
     path:
       from_pin:
-        - "[get_pins grid_clb_*__*_/*fle*/*frac_logic*/frac_logic_out*]"
+        - "[get_pins grid_clb_*__*_/*fle*/*/*frac_logic*/frac_logic_out*]"
       to_pin:
         - "[get_pins grid_clb_*__*_/*fle*/*fle_out*]"
       max_delay: 0 #
@@ -119,7 +119,7 @@ report_timing:
     report_file: "reports/opensta_raw/gl/[current_design]/clb_ff2leout_timing.rpt"
     path:
       from_pin:
-        - "[get_pins grid_clb_*__*_/*fle*/*ff*/*/Q*]"
+        - "[get_pins */u_pff/*/Q]"
       to_pin:
         - "[get_pins grid_clb_*__*_/*fle*/*fle_out*]"
       max_delay: 0 #
@@ -320,7 +320,7 @@ report_timing:
       from_pin:
         - "[get_pins grid_clb_*__*_/right_width_0_height_0_subtile_0__pin_clk_0_[0]]"
       to_pin:
-        - "[get_pins grid_clb_*__*_/*fle_*/*ff_*/mmff_wrapper_0__core_core_q_reg_reg/CK]"
+        - "[get_pins */u_pff/*/CLK]"
       max_delay: 0 #
       min_delay: 100 # [ns]
       delay_type: "comb_max" # comb_max|comb_min|setup|hold
