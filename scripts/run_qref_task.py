@@ -974,7 +974,7 @@ if __name__ == "__main__":
     rpt_dir = []
     # For each task: timing analysis, power analysis or benchmark timing analysis task
     # If only need to parse report files, no need to setup with all the tcl generated
-    # Only send necessary information 
+    # Only send necessary information
     if not args.parse_report_only:
         num_errors += setup_job_manager_with_report_timing_tasks(
             args.root_directory, task_mgr, device_mgr, tool_mgr, job_mgr, rpt_dir, args.no_spef
