@@ -16,6 +16,7 @@ rc_parasitics:
 
 report_timing:
   - name: cbx_mux # Extract timing of connection block routing multiplexers for a specific coordinate
+    tool: opensta
     current_design:
       - "fpga_top"
     report_file: "../reports/opensta_raw/[netlist_type]/cb/cbx_mux_timing.rpt"
@@ -35,6 +36,7 @@ report_timing:
       - "sdc/cb_timing_sdc/disable_timing.tcl"
       - "sdc/cb_timing_sdc/enable_cbx_routing_timing.tcl"
   - name: cby_mux # Extract timing of connection block routing multiplexers for a specific coordinate
+    tool: opensta
     current_design:
       - "fpga_top"
     report_file: "./reports/opensta_raw/[netlist_type]/cb/cby_mux_timing.rpt"
@@ -54,6 +56,7 @@ report_timing:
       - "sdc/cb_timing_sdc/disable_timing.tcl"
       - "sdc/cb_timing_sdc/enable_cby_routing_timing.tcl"
   - name: cby_ckmux # Extract timing of connection block routing multiplexers for a specific coordinate
+    tool: opensta
     current_design:
       - "fpga_top"
     report_file: "./reports/opensta_raw/[netlist_type]/cb/cby_ckmux_timing.rpt"
