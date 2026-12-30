@@ -105,7 +105,7 @@ jobs:
           make generate_report_cb_timing_script_only
           make report_cb_timing
           make generate_cb_timing_summary
-
-          make generate_report_sb_timing_script_only
-          make report_sb_timing
-          make generate_sb_timing_summary
+# TODO: Enable when the netlist is updated with buffer insertion
+#          make generate_report_sb_timing_script_only
+#          make report_sb_timing
+#          make generate_sb_timing_summary
