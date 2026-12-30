@@ -50,9 +50,9 @@ report_timing:
         - "[get_pins fpga_core_inst/*tile_1__1_/sb*/*grid*]"
       to_pin:
         - "[get_pins fpga_core_inst/*tile_3__1_/sb*/chanx_left_in[7]]"
-        - "[get_pins ffpga_core_inst/*tile_3__1_/sb*/chanx_left_in[9]]"
-        - "[get_pins ffpga_core_inst/*tile_3__1_/sb*/chanx_left_in[11]]"
-        - "[get_pins ffpga_core_inst/*tile_3__1_/sb*/chanx_left_in[13]]"
+        - "[get_pins fpga_core_inst/*tile_3__1_/sb*/chanx_left_in[9]]"
+        - "[get_pins fpga_core_inst/*tile_3__1_/sb*/chanx_left_in[11]]"
+        - "[get_pins fpga_core_inst/*tile_3__1_/sb*/chanx_left_in[13]]"
       through_pin:
         - "fpga_core_inst/*tile_2__1_/sb*/chanx_left_in[6:13]"
       max_delay: 0 #
