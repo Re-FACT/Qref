@@ -799,7 +799,6 @@ class QrefTclWriter:
                 "Clock group must be specified when setup/hold time analysis is requested!"
             )
 
-        fp.write(OPENSTA_LEAF_PINS_PROC)
         required_groups = []
 
         # from_pin and to_pin entries are Tcl queries such as "[get_pins ...]".

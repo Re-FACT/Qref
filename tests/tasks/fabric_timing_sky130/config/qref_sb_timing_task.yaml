@@ -54,7 +54,7 @@ report_timing:
         - "fpga_core_inst/*tile_3__1_/sb*/chanx_left_in[11]"
         - "fpga_core_inst/*tile_3__1_/sb*/chanx_left_in[13]"
       through_pin:
-        - "fpga_core_inst/*tile_3__1_/sb*/chanx_left_in[6:13]"
+        - "fpga_core_inst/*tile_2__1_/sb*/chanx_left_in[6:13]"
       max_delay: 0 #
       min_delay: 100 # [ns]
       delay_type: "comb_max" # comb_max|comb_min|setup|hold
