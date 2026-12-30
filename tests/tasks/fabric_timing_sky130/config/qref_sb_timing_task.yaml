@@ -49,10 +49,10 @@ report_timing:
         - "fpga_core_inst/*tile_1__1_/sb*/chanx_left_in[6:13]"
         - "[get_pins fpga_core_inst/*tile_1__1_/sb*/*grid*]"
       to_pin:
-        - "fpga_core_inst/*tile_3__1_/sb*/chanx_left_in[7]"
-        - "fpga_core_inst/*tile_3__1_/sb*/chanx_left_in[9]"
-        - "fpga_core_inst/*tile_3__1_/sb*/chanx_left_in[11]"
-        - "fpga_core_inst/*tile_3__1_/sb*/chanx_left_in[13]"
+        - "[get_pins fpga_core_inst/*tile_3__1_/sb*/chanx_left_in[7]]"
+        - "[get_pins ffpga_core_inst/*tile_3__1_/sb*/chanx_left_in[9]]"
+        - "[get_pins ffpga_core_inst/*tile_3__1_/sb*/chanx_left_in[11]]"
+        - "[get_pins ffpga_core_inst/*tile_3__1_/sb*/chanx_left_in[13]]"
       through_pin:
         - "fpga_core_inst/*tile_2__1_/sb*/chanx_left_in[6:13]"
       max_delay: 0 #
@@ -75,11 +75,11 @@ report_timing:
         - "fpga_core_inst/*tile_1__1_/sb*/chanx_left_in[12:31]"
         - "[get_pins fpga_core_inst/*tile_1__1_/sb*/*grid*]"
       to_pin:
-        - "fpga_core_inst/*tile_5__1_/sb*/chanx_left_in[15]"
-        - "fpga_core_inst/*tile_5__1_/sb*/chanx_left_in[19]"
-        - "fpga_core_inst/*tile_5__1_/sb*/chanx_left_in[23]"
-        - "fpga_core_inst/*tile_5__1_/sb*/chanx_left_in[27]"
-        - "fpga_core_inst/*tile_5__1_/sb*/chanx_left_in[31]"
+        - "[get_pins fpga_core_inst/*tile_5__1_/sb*/chanx_left_in[15]]"
+        - "[get_pins fpga_core_inst/*tile_5__1_/sb*/chanx_left_in[19]]"
+        - "[get_pins fpga_core_inst/*tile_5__1_/sb*/chanx_left_in[23]]"
+        - "[get_pins fpga_core_inst/*tile_5__1_/sb*/chanx_left_in[27]]"
+        - "[get_pins fpga_core_inst/*tile_5__1_/sb*/chanx_left_in[31]]"
       through_pin:
         - "fpga_core_inst/*tile_2__1_/sb*/chanx_left_in[12:31]"
         - "fpga_core_inst/*tile_3__1_/sb*/chanx_left_in[12:31]"
@@ -125,9 +125,9 @@ report_timing:
         - "fpga_core_inst/*tile_1__2_/sb*/chany_bottom_in[6:11]"
         - "[get_pins fpga_core_inst/*tile_1__2_/sb*/*grid*]"
       to_pin:
-        - "fpga_core_inst/*tile_1__4_/sb*/chany_bottom_in[7]"
-        - "fpga_core_inst/*tile_1__4_/sb*/chany_bottom_in[9]"
-        - "fpga_core_inst/*tile_1__4_/sb*/chany_bottom_in[11]"
+        - "[get_pins fpga_core_inst/*tile_1__4_/sb*/chany_bottom_in[7]]"
+        - "[get_pins fpga_core_inst/*tile_1__4_/sb*/chany_bottom_in[9]]"
+        - "[get_pins fpga_core_inst/*tile_1__4_/sb*/chany_bottom_in[11]]"
       through_pin:
         - "fpga_core_inst/*tile_1__3_/sb*/chany_bottom_in[6:11]"
       max_delay: 0 #
@@ -150,11 +150,11 @@ report_timing:
         - "fpga_core_inst/*tile_1__2_/sb*/chany_bottom_in[12:31]"
         - "[get_pins fpga_core_inst/*tile_1__2_/sb*/*grid*]"
       to_pin:
-        - "fpga_core_inst/*tile_1__6_/sb*/chany_bottom_in[15]"
-        - "fpga_core_inst/*tile_1__6_/sb*/chany_bottom_in[19]"
-        - "fpga_core_inst/*tile_1__6_/sb*/chany_bottom_in[23]"
-        - "fpga_core_inst/*tile_1__6_/sb*/chany_bottom_in[27]"
-        - "fpga_core_inst/*tile_1__6_/sb*/chany_bottom_in[31]"
+        - "[get_pins fpga_core_inst/*tile_1__6_/sb*/chany_bottom_in[15]]"
+        - "[get_pins fpga_core_inst/*tile_1__6_/sb*/chany_bottom_in[19]]"
+        - "[get_pins fpga_core_inst/*tile_1__6_/sb*/chany_bottom_in[23]]"
+        - "[get_pins fpga_core_inst/*tile_1__6_/sb*/chany_bottom_in[27]]"
+        - "[get_pins fpga_core_inst/*tile_1__6_/sb*/chany_bottom_in[31]]"
       through_pin:
         - "fpga_core_inst/*tile_1__3_/sb*/chany_bottom_in[12:31]"
         - "fpga_core_inst/*tile_1__4_/sb*/chany_bottom_in[12:31]"
