@@ -11,9 +11,9 @@ for {set iy $start_y} {$iy < $end_y} {incr iy} {
     foreach pattern {
         {fpga_core_inst/*tile_1__%d_/sb*/chany_top_out*}
         {fpga_core_inst/*tile_1__%d_/cby*/chany_bottom_in*}
+        {fpga_core_inst/*tile_1__%d_/cby*/chany_top_out*}
     } {
-        set pins [inner_leaf_pins \
-            [deep_pins [format $pattern $iy]]]
+        set pins [deep_pins [format $pattern $iy]]
 
         if {[llength $pins] > 0} {
             unset_disable_timing $pins

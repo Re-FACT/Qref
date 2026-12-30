@@ -856,9 +856,9 @@ class QrefTclWriter:
             endpoints += f" -to {TO_PIN_GROUP}"
         if endpoints:
             if max_delay >= 0:
-                fp.write(f"{indent}set_max_delay {max_delay}{endpoints}\n")
+                fp.write(f"{indent}set_max_delay -probe {max_delay}{endpoints}\n")
             if min_delay >= 0:
-                fp.write(f"{indent}set_min_delay {min_delay}{endpoints}\n")
+                fp.write(f"{indent}set_min_delay -probe {min_delay}{endpoints}\n")
 
         fp.write(textwrap.indent(OPENSTA_PTPX_STYLE, indent))
         cmd = "report_checks"
