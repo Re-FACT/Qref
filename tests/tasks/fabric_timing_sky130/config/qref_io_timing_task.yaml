@@ -1,0 +1,433 @@
+technology:
+  # Must be a valid corner defined in the pdk configuration file
+  corner: tt_025C_1v80
+  
+netlist:
+  root: "./netlist"
+  exclude:
+    - "fabric_netlists.v"
+    - "sky130_fd_sc_hd.v"
+  type: gl
+  on_chip_variation: false
+
+rc_parasitics:
+  root: "./spef"
+  include: false
+
+report_timing:
+  - name: io_a2f_to_fpga_in # Extract timing of top I/O: from A2F to fpga_in (exit to programmable routing)
+    tool: opensta 
+    current_design:
+      - "tile_10__io_top_top_id1_"
+      - "tile_11__io_bottom_bottom_id5_"
+      - "tile_15__io_right_right_id3_"
+      - "tile_16__io_right_right_id2_"
+      - "tile_1__io_left_left_id8_"
+      - "tile_2__io_left_left_id9_"
+      - "tile_3__io_left_left_id10_"
+      - "tile_4__io_left_left_id11_"
+      - "tile_5__io_left_left_id12_"
+      - "tile_7__io_bottom_bottom_id6_"
+    report_file: "./reports/opensta_raw/[netlist_type]/[current_design]/io_a2f_to_fpga_in_timing.rpt"
+    path:
+      from_pin: 
+        - "[get_pins grid_io_*/gfpga_pad_ibuf_*A2F*]"
+      to_pin: 
+        - "[get_pins grid_io_*/*pin_a2f_o_*]"
+      max_delay: 0 #
+      min_delay: 100 # [ns]
+      delay_type: "comb_max" # comb_max|comb_min|setup|hold
+      clock_group: "CLK0" # specify the clock group if delay type is setup or hold
+    sdc: 
+      - "sdc/io_timing_sdc/tile_disable_timing.tcl"
+  - name: io_a2f_to_ff # Extract timing of top I/O: from A2F to fpga_in (exit to programmable routing)
+    tool: opensta 
+    current_design:
+      - "tile_10__io_top_top_id1_"
+      - "tile_11__io_bottom_bottom_id5_"
+      - "tile_15__io_right_right_id3_"
+      - "tile_16__io_right_right_id2_"
+      - "tile_1__io_left_left_id8_"
+      - "tile_2__io_left_left_id9_"
+      - "tile_3__io_left_left_id10_"
+      - "tile_4__io_left_left_id11_"
+      - "tile_5__io_left_left_id12_"
+      - "tile_7__io_bottom_bottom_id6_"
+    report_file: "./reports/opensta_raw/[netlist_type]/[current_design]/io_a2f_to_ff_timing.rpt"
+    path:
+      from_pin: 
+        - "[get_pins grid_io_*/gfpga_pad_ibuf_*A2F*]"
+      to_pin: 
+        - "[get_pins grid_io_*/*io_pi*/*/*/*/u_pff/*/D]"
+      max_delay: 0 #
+      min_delay: 100 # [ns]
+      delay_type: "comb_max" # comb_max|comb_min|setup|hold
+      clock_group: "CLK0" # specify the clock group if delay type is setup or hold
+    sdc: 
+      - "sdc/io_timing_sdc/tile_disable_timing.tcl"
+      - "sdc/io_timing_sdc/tile_disable_routing_timing.tcl"
+  - name: io_ff2fpga_in # Extract timing of top I/O: from A2F to fpga_in (exit to programmable routing)
+    tool: opensta 
+    current_design:
+      - "tile_10__io_top_top_id1_"
+      - "tile_11__io_bottom_bottom_id5_"
+      - "tile_15__io_right_right_id3_"
+      - "tile_16__io_right_right_id2_"
+      - "tile_1__io_left_left_id8_"
+      - "tile_2__io_left_left_id9_"
+      - "tile_3__io_left_left_id10_"
+      - "tile_4__io_left_left_id11_"
+      - "tile_5__io_left_left_id12_"
+      - "tile_7__io_bottom_bottom_id6_"
+    report_file: "./reports/opensta_raw/[netlist_type]/[current_design]/io_ff2fpga_in_timing.rpt"
+    path:
+      from_pin: 
+        - "[get_pins grid_io_*/*io_pi*/*/*/*/u_pff/*/Q]"
+      to_pin: 
+        - "[get_pins grid_io_*/*pin_a2f_o_*]"
+      max_delay: 0 #
+      min_delay: 100 # [ns]
+      delay_type: "comb_max" # comb_max|comb_min|setup|hold
+      clock_group: "CLK0" # specify the clock group if delay type is setup or hold
+    sdc: 
+      - "sdc/io_timing_sdc/tile_disable_timing.tcl"
+      - "sdc/io_timing_sdc/tile_disable_routing_timing.tcl"
+  - name: io_fpga_out_to_f2a # Extract timing of top I/O: from A2F to fpga_in (exit to programmable routing)
+    tool: opensta 
+    current_design:
+      - "tile_10__io_top_top_id1_"
+      - "tile_11__io_bottom_bottom_id5_"
+      - "tile_15__io_right_right_id3_"
+      - "tile_16__io_right_right_id2_"
+      - "tile_1__io_left_left_id8_"
+      - "tile_2__io_left_left_id9_"
+      - "tile_3__io_left_left_id10_"
+      - "tile_4__io_left_left_id11_"
+      - "tile_5__io_left_left_id12_"
+      - "tile_7__io_bottom_bottom_id6_"
+    report_file: "./reports/opensta_raw/[netlist_type]/[current_design]/io_fpga_out_to_f2a_timing.rpt"
+    path:
+      from_pin: 
+        - "[get_pins grid_io_*/*pin_f2a_i_*]"
+      to_pin: 
+        - "[get_pins grid_io_*/gfpga_pad_obuf_F2A*]"
+      max_delay: 0 #
+      min_delay: 100 # [ns]
+      delay_type: "comb_max" # comb_max|comb_min|setup|hold
+      clock_group: "CLK0" # specify the clock group if delay type is setup or hold
+    sdc: 
+      - "sdc/io_timing_sdc/tile_disable_timing.tcl"
+  - name: io_fpga_out2ff # Extract timing of top I/O: from A2F to fpga_in (exit to programmable routing)
+    tool: opensta
+    current_design:
+      - "tile_10__io_top_top_id1_"
+      - "tile_11__io_bottom_bottom_id5_"
+      - "tile_15__io_right_right_id3_"
+      - "tile_16__io_right_right_id2_"
+      - "tile_1__io_left_left_id8_"
+      - "tile_2__io_left_left_id9_"
+      - "tile_3__io_left_left_id10_"
+      - "tile_4__io_left_left_id11_"
+      - "tile_5__io_left_left_id12_"
+      - "tile_7__io_bottom_bottom_id6_"
+    report_file: "./reports/opensta_raw/[netlist_type]/[current_design]/io_fpga_out2ff_timing.rpt"
+    path:
+      from_pin: 
+        - "[get_pins grid_io_*/*pin_f2a_i_*]"
+      to_pin: 
+        - "[get_pins grid_io_*/*io_po*/*/*/*/u_pff/*/D]"
+      max_delay: 0 #
+      min_delay: 100 # [ns]
+      delay_type: "comb_max" # comb_max|comb_min|setup|hold
+      clock_group: "CLK0" # specify the clock group if delay type is setup or hold
+    sdc: 
+      - "sdc/io_timing_sdc/tile_disable_timing.tcl"
+      - "sdc/io_timing_sdc/tile_disable_routing_timing.tcl"
+  - name: io_ff_to_f2a # Extract timing of top I/O: from A2F to fpga_in (exit to programmable routing)
+    tool: opensta
+    current_design:
+      - "tile_10__io_top_top_id1_"
+      - "tile_11__io_bottom_bottom_id5_"
+      - "tile_15__io_right_right_id3_"
+      - "tile_16__io_right_right_id2_"
+      - "tile_1__io_left_left_id8_"
+      - "tile_2__io_left_left_id9_"
+      - "tile_3__io_left_left_id10_"
+      - "tile_4__io_left_left_id11_"
+      - "tile_5__io_left_left_id12_"
+      - "tile_7__io_bottom_bottom_id6_"
+    report_file: "./reports/opensta_raw/[netlist_type]/[current_design]/io_ff_to_f2a_timing.rpt"
+    path:
+      from_pin: 
+        - "[get_pins grid_io_*/*io_po*/*/*/*/u_pff/*/Q]"
+      to_pin: 
+        - "[get_pins grid_io_*/gfpga_pad_obuf_F2A*]"
+      max_delay: 0 #
+      min_delay: 100 # [ns]
+      delay_type: "comb_max" # comb_max|comb_min|setup|hold
+      clock_group: "CLK0" # specify the clock group if delay type is setup or hold
+    sdc: 
+      - "sdc/io_timing_sdc/tile_disable_timing.tcl"
+      - "sdc/io_timing_sdc/tile_disable_routing_timing.tcl"
+  - name: io_clk_mux # Extract timing of clock selection multiplexer
+    tool: opensta
+    current_design:
+      - "tile_10__io_top_top_id1_"
+      - "tile_11__io_bottom_bottom_id5_"
+      - "tile_15__io_right_right_id3_"
+      - "tile_16__io_right_right_id2_"
+      - "tile_1__io_left_left_id8_"
+      - "tile_2__io_left_left_id9_"
+      - "tile_3__io_left_left_id10_"
+      - "tile_4__io_left_left_id11_"
+      - "tile_5__io_left_left_id12_"
+      - "tile_7__io_bottom_bottom_id6_"
+    report_file: "./reports/opensta_raw/[netlist_type]/[current_design]/io_clk_mux_timing.rpt"
+    path:
+      from_pin: 
+        - "[get_pins grid_io_*/*pin_clk*]"
+      to_pin: 
+        - "[get_pins grid_io_*/*io_pi*/*/*/*/u_pff/*/CLK]"
+        - "[get_pins grid_io_*/*io_po*/*/*/*/u_pff/*/CLK]"
+      max_delay: 0 #
+      min_delay: 100 # [ns]
+      delay_type: "comb_max" # comb_max|comb_min|setup|hold
+      clock_group: "CLK0" # specify the clock group if delay type is setup or hold
+      nworst: 1
+      max_paths: 100
+    sdc: 
+      - "sdc/io_timing_sdc/tile_disable_timing.tcl"
+      - "sdc/io_timing_sdc/tile_disable_routing_timing.tcl"
+  - name: io_rst_mux # Extract timing of clock selection multiplexer
+    tool: opensta
+    current_design:
+      - "tile_10__io_top_top_id1_"
+      - "tile_11__io_bottom_bottom_id5_"
+      - "tile_15__io_right_right_id3_"
+      - "tile_16__io_right_right_id2_"
+      - "tile_1__io_left_left_id8_"
+      - "tile_2__io_left_left_id9_"
+      - "tile_3__io_left_left_id10_"
+      - "tile_4__io_left_left_id11_"
+      - "tile_5__io_left_left_id12_"
+      - "tile_7__io_bottom_bottom_id6_"
+    report_file: "./reports/opensta_raw/[netlist_type]/[current_design]/io_rst_mux_timing.rpt"
+    path:
+      from_pin: 
+        - "[get_pins grid_io_*/*reset*]"
+      to_pin: 
+        - "[get_pins grid_io_*/*io_pi*/*/*/*/u_pff/*/RESET_B]"
+        - "[get_pins grid_io_*/*io_po*/*/*/*/u_pff/*/RESET_B]"
+      max_delay: 0 #
+      min_delay: 100 # [ns]
+      delay_type: "comb_max" # comb_max|comb_min|setup|hold
+      clock_group: "CLK0" # specify the clock group if delay type is setup or hold
+      nworst: 1
+      max_paths: 100
+    sdc: 
+      - "sdc/io_timing_sdc/tile_disable_timing.tcl"
+      - "sdc/io_timing_sdc/tile_disable_routing_timing.tcl"
+
+timing_summary:
+  - name: IO_A2F_to_FPGA_IN_DELAY # This will be the name appear in the summary file (.yaml or .csv). In csv, always show min, max, average. 
+    distribution: # Report distribution of the timing paths 
+      table: "./reports/summary/[netlist_type]/timing/summary/io_a2f_to_fpga_in_dist.csv"
+      histogram: "./reports/summary/[netlist_type]/timing/histogram/io_a2f_to_fpga_in_dist.png"
+    yaml:
+      name: "./reports/summary/[netlist_type]/timing/arch_var/io.yaml"
+      variable:
+        - "IO_INPAD_MAX_DELAY"
+        - "IO_INPAD_MIN_DELAY"
+      timing_data: "arrival time" # In the summary file (.yaml) show the Tarrival across the reports. Alternatives are [required time|slack] 
+      data_type: "Max" # In the summary file (.yaml) show the maximum values of timing across all the reports. Alternatives are [Average|Min] 
+    csv:
+      name: "./reports/summary/[netlist_type]/timing/table/io.csv"
+      variable:
+        - "A2F->fpga_in"
+      timing_data: "arrival time" # In the summary file (.yaml) show the Tarrival across the reports. Alternatives are [required time|slack] 
+    timing_tasks: # Define the name of report timing tasks from which this summary (.csv) should extract timing 
+      - "io_a2f_to_fpga_in"
+
+  - name: IO_A2F_to_FF_DELAY # This will be the name appear in the summary file (.yaml or .csv). In csv, always show min, max, average. 
+    distribution: # Report distribution of the timing paths 
+      table: "./reports/summary/[netlist_type]/timing/summary/io_a2f_to_fpga_in_dist.csv"
+      histogram: "./reports/summary/[netlist_type]/timing/histogram/io_a2f_to_fpga_in_dist.png"
+    yaml:
+      name: "./reports/summary/[netlist_type]/timing/arch_var/io.yaml"
+      append: true
+      variable:
+        - "IO_I2FF_DELAY"
+      timing_data: "arrival time" # In the summary file (.yaml) show the Tarrival across the reports. Alternatives are [required time|slack] 
+      data_type: "Max" # In the summary file (.yaml) show the maximum values of timing across all the reports. Alternatives are [Average|Min] 
+    csv:
+      name: "./reports/summary/[netlist_type]/timing/table/io.csv"
+      append: true
+      variable:
+        - "A2F->ff"
+      timing_data: "arrival time" # In the summary file (.yaml) show the Tarrival across the reports. Alternatives are [required time|slack] 
+    timing_tasks: # Define the name of report timing tasks from which this summary (.csv) should extract timing 
+      - "io_a2f_to_ff"
+
+  - name: IO_A2F_FF_TSU # This will be the name appear in the summary file (.yaml or .csv). In csv, always show min, max, average. 
+    distribution: # Report distribution of the timing paths 
+      table: "./reports/summary/[netlist_type]/timing/summary/io_a2f_ff_tsu_dist.csv"
+      histogram: "./reports/summary/[netlist_type]/timing/histogram/io_a2f_ff_tsu_dist.png"
+    yaml:
+      name: "./reports/summary/[netlist_type]/timing/arch_var/io.yaml"
+      append: true
+      variable:
+        - "IO_A2F_FF_T_SETUP"
+      timing_data: "required time" # In the summary file (.yaml) show the Tarrival across the reports. Alternatives are [required time|slack] 
+      data_type: "Max" # In the summary file (.yaml) show the maximum values of timing across all the reports. Alternatives are [Average|Min] 
+    csv:
+      name: "./reports/summary/[netlist_type]/timing/table/io.csv"
+      append: true
+      variable:
+        - "A2F FF t_setup"
+      timing_data: "required time" # In the summary file (.yaml) show the Tarrival across the reports. Alternatives are [required time|slack] 
+    timing_tasks: # Define the name of report timing tasks from which this summary (.csv) should extract timing 
+      - "io_a2f_to_ff"
+
+  - name: IO_FF2FPGA_IN_DELAY # This will be the name appear in the summary file (.yaml or .csv). In csv, always show min, max, average. 
+    distribution: # Report distribution of the timing paths 
+      table: "./reports/summary/[netlist_type]/timing/summary/io_ff2fpga_in_dist.csv"
+      histogram: "./reports/summary/[netlist_type]/timing/histogram/io_ff2fpga_in_dist.png"
+    yaml:
+      name: "./reports/summary/[netlist_type]/timing/arch_var/io.yaml"
+      append: true
+      variable:
+        - "IO_FF2I_MAX_DELAY"
+        - "IO_FF2I_MIN_DELAY"
+      timing_data: "arrival time" # In the summary file (.yaml) show the Tarrival across the reports. Alternatives are [required time|slack] 
+      data_type: "Max" # In the summary file (.yaml) show the maximum values of timing across all the reports. Alternatives are [Average|Min] 
+    csv:
+      name: "./reports/summary/[netlist_type]/timing/table/io.csv"
+      append: true
+      variable:
+        - "ff->fpga_in"
+      timing_data: "arrival time" # In the summary file (.yaml) show the Tarrival across the reports. Alternatives are [required time|slack] 
+    timing_tasks: # Define the name of report timing tasks from which this summary (.csv) should extract timing 
+      - "io_ff2fpga_in"
+
+  - name: IO_FPGA_OUT_TO_F2A_DELAY # This will be the name appear in the summary file (.yaml or .csv). In csv, always show min, max, average. 
+    distribution: # Report distribution of the timing paths 
+      table: "./reports/summary/[netlist_type]/timing/summary/io_fpga_out_to_f2a_dist.csv"
+      histogram: "./reports/summary/[netlist_type]/timing/histogram/io_fpga_out_to_f2a_dist.png"
+    yaml:
+      name: "./reports/summary/[netlist_type]/timing/arch_var/io.yaml"
+      append: true
+      variable:
+        - "IO_OUTPAD_MAX_DELAY"
+        - "IO_OUTPAD_MIN_DELAY"
+      timing_data: "arrival time" # In the summary file (.yaml) show the Tarrival across the reports. Alternatives are [required time|slack] 
+      data_type: "Max" # In the summary file (.yaml) show the maximum values of timing across all the reports. Alternatives are [Average|Min] 
+    csv:
+      name: "./reports/summary/[netlist_type]/timing/table/io.csv"
+      append: true
+      variable:
+        - "fpga_out->F2A"
+      timing_data: "arrival time" # In the summary file (.yaml) show the Tarrival across the reports. Alternatives are [required time|slack] 
+    timing_tasks: # Define the name of report timing tasks from which this summary (.csv) should extract timing 
+      - "io_fpga_out_to_f2a"
+
+  - name: IO_FF_TO_F2A_DELAY # This will be the name appear in the summary file (.yaml or .csv). In csv, always show min, max, average. 
+    distribution: # Report distribution of the timing paths 
+      table: "./reports/summary/[netlist_type]/timing/summary/io_ff_to_f2a_dist.csv"
+      histogram: "./reports/summary/[netlist_type]/timing/histogram/io_ff_to_f2a_dist.png"
+    yaml:
+      name: "./reports/summary/[netlist_type]/timing/arch_var/io.yaml"
+      append: true
+      variable:
+        - "IO_FF2O_MAX_DELAY"
+        - "IO_FF2O_MIN_DELAY"
+      timing_data: "arrival time" # In the summary file (.yaml) show the Tarrival across the reports. Alternatives are [required time|slack] 
+      data_type: "Max" # In the summary file (.yaml) show the maximum values of timing across all the reports. Alternatives are [Average|Min] 
+    csv:
+      name: "./reports/summary/[netlist_type]/timing/table/io.csv"
+      append: true
+      variable:
+        - "ff->F2A"
+      timing_data: "arrival time" # In the summary file (.yaml) show the Tarrival across the reports. Alternatives are [required time|slack] 
+    timing_tasks: # Define the name of report timing tasks from which this summary (.csv) should extract timing 
+      - "io_ff_to_f2a"
+
+  - name: IO_FPGA_OUT_to_FF_DELAY # This will be the name appear in the summary file (.yaml or .csv). In csv, always show min, max, average. 
+    distribution: # Report distribution of the timing paths 
+      table: "./reports/summary/[netlist_type]/timing/summary/io_fpga_out_to_ff_dist.csv"
+      histogram: "./reports/summary/[netlist_type]/timing/histogram/io_fpga_out_to_ff_dist.png"
+    yaml:
+      name: "./reports/summary/[netlist_type]/timing/arch_var/io.yaml"
+      append: true
+      variable:
+        - "IO_FPGA_OUT2FF_DELAY"
+      timing_data: "arrival time" # In the summary file (.yaml) show the Tarrival across the reports. Alternatives are [required time|slack] 
+      data_type: "Max" # In the summary file (.yaml) show the maximum values of timing across all the reports. Alternatives are [Average|Min] 
+    csv:
+      name: "./reports/summary/[netlist_type]/timing/table/io.csv"
+      append: true
+      variable:
+        - "fpga.out->ff"
+      timing_data: "arrival time" # In the summary file (.yaml) show the Tarrival across the reports. Alternatives are [required time|slack] 
+    timing_tasks: # Define the name of report timing tasks from which this summary (.csv) should extract timing 
+      - "io_fpga_out2ff"
+
+  - name: IO_F2A_FF_TSU # This will be the name appear in the summary file (.yaml or .csv). In csv, always show min, max, average. 
+    distribution: # Report distribution of the timing paths 
+      table: "./reports/summary/[netlist_type]/timing/summary/io_f2a_ff_tsu_dist.csv"
+      histogram: "./reports/summary/[netlist_type]/timing/histogram/io_f2a_ff_tsu_dist.png"
+    yaml:
+      name: "./reports/summary/[netlist_type]/timing/arch_var/io.yaml"
+      append: true
+      variable:
+        - "IO_F2A_FF_T_SETUP"
+      timing_data: "required time" # In the summary file (.yaml) show the Tarrival across the reports. Alternatives are [required time|slack] 
+      data_type: "Max" # In the summary file (.yaml) show the maximum values of timing across all the reports. Alternatives are [Average|Min] 
+    csv:
+      name: "./reports/summary/[netlist_type]/timing/table/io.csv"
+      append: true
+      variable:
+        - "F2A FF t_setup"
+      timing_data: "required time" # In the summary file (.yaml) show the Tarrival across the reports. Alternatives are [required time|slack] 
+    timing_tasks: # Define the name of report timing tasks from which this summary (.csv) should extract timing 
+      - "io_fpga_out2ff"
+
+  - name: IO_CLK_MUX_DELAY # This will be the name appear in the summary file (.yaml or .csv). In csv, always show min, max, average. 
+    distribution: # Report distribution of the timing paths 
+      table: "./reports/summary/[netlist_type]/timing/summary/io_clk_mux_dist.csv"
+      histogram: "./reports/summary/[netlist_type]/timing/histogram/io_clk_mux_dist.png"
+    yaml:
+      name: "./reports/summary/[netlist_type]/timing/arch_var/io.yaml"
+      append: true
+      variable:
+        - "IO_CLK_MAX_DELAY"
+      timing_data: "arrival time" # In the summary file (.yaml) show the Tarrival across the reports. Alternatives are [required time|slack] 
+      data_type: "Max" # In the summary file (.yaml) show the maximum values of timing across all the reports. Alternatives are [Average|Min] 
+    csv:
+      name: "./reports/summary/[netlist_type]/timing/table/io.csv"
+      append: true
+      variable:
+        - "I/O clock mux"
+      timing_data: "arrival time" # In the summary file (.yaml) show the Tarrival across the reports. Alternatives are [required time|slack] 
+    timing_tasks: # Define the name of report timing tasks from which this summary (.csv) should extract timing 
+      - "io_clk_mux"
+
+  - name: IO_RST_MUX_DELAY # This will be the name appear in the summary file (.yaml or .csv). In csv, always show min, max, average. 
+    distribution: # Report distribution of the timing paths 
+      table: "./reports/summary/[netlist_type]/timing/summary/io_rst_mux_dist.csv"
+      histogram: "./reports/summary/[netlist_type]/timing/histogram/io_rst_mux_dist.png"
+    yaml:
+      name: "./reports/summary/[netlist_type]/timing/arch_var/io.yaml"
+      append: true
+      variable:
+        - "IO_RST_MAX_DELAY"
+      timing_data: "arrival time" # In the summary file (.yaml) show the Tarrival across the reports. Alternatives are [required time|slack] 
+      data_type: "Max" # In the summary file (.yaml) show the maximum values of timing across all the reports. Alternatives are [Average|Min] 
+    csv:
+      name: "./reports/summary/[netlist_type]/timing/table/io.csv"
+      append: true
+      variable:
+        - "I/O reset mux"
+      timing_data: "arrival time" # In the summary file (.yaml) show the Tarrival across the reports. Alternatives are [required time|slack] 
+    timing_tasks: # Define the name of report timing tasks from which this summary (.csv) should extract timing 
+      - "io_rst_mux"
+

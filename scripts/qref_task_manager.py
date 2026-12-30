@@ -944,6 +944,11 @@ class QrefTaskManager:
     # Get the name of a report timing task
     def report_timing_task_tool(self, task_idx):
         self.__check_valid()
+        if REPORTTIMING_TOOL_TAG not in self.__db_[REPORTTIMING_TAG][task_idx]:
+            raise Exception(
+                f"Required syntax {REPORTTIMING_TOOL_TAG} is not defined under report timing task {self.report_timing_task_name(task_idx)}"
+            )
+
         return self.__db_[REPORTTIMING_TAG][task_idx][REPORTTIMING_TOOL_TAG]
 
     # Get the design name for a given report timing task

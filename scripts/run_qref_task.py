@@ -689,6 +689,10 @@ def setup_job_manager_with_report_benchmark_timing_tasks(
 
 
 def report_timing_summary_tasks(rpt_mgr, task_mgr):
+    # Early exit when there is no tasks to handle. Skip logging
+    if len(task_mgr.timing_summary_tasks()) == 0:
+        return 0
+
     logging.info(f"Generating Qref timing report summary...")
     for task_id in task_mgr.timing_summary_tasks():
         rpt_task_id = rpt_mgr.create_timing_report_task(task_mgr.timing_summary_task_name(task_id))
@@ -701,7 +705,7 @@ def report_timing_summary_tasks(rpt_mgr, task_mgr):
                 rpt_timing_dsgn_name = task_mgr.report_timing_current_design(
                     rpt_timing_task_id, rpt_timing_dsgn_id
                 )
-                if task_mgr.report_timing_contain_timing_path(task_id):
+                if task_mgr.report_timing_contain_timing_path(rpt_timing_task_id):
                     timing_rpt_file = task_mgr.report_timing_report_file(
                         rpt_timing_task_id, rpt_timing_dsgn_id
                     )
@@ -785,6 +789,9 @@ def report_timing_summary_tasks(rpt_mgr, task_mgr):
 
 
 def report_power_summary_tasks(rpt_mgr, task_mgr):
+    # Early exit when there is no tasks to handle. Skip logging
+    if len(task_mgr.power_summary_tasks()) == 0:
+        return 0
     logging.info(f"Generating Qref power report summary...")
     # write power summary report
     for task_id in task_mgr.power_summary_tasks():
@@ -966,15 +973,18 @@ if __name__ == "__main__":
     job_mgr.set_runtime_dir_prefix(args.qref_rundir)
     rpt_dir = []
     # For each task: timing analysis, power analysis or benchmark timing analysis task
-    num_errors += setup_job_manager_with_report_timing_tasks(
-        args.root_directory, task_mgr, device_mgr, tool_mgr, job_mgr, rpt_dir, args.no_spef
-    )
-    num_errors += setup_job_manager_with_report_power_tasks(
-        args.root_directory, task_mgr, device_mgr, tool_mgr, job_mgr, rpt_dir, args.no_spef
-    )
-    num_errors += setup_job_manager_with_report_benchmark_timing_tasks(
-        args.root_directory, task_mgr, device_mgr, tool_mgr, job_mgr, rpt_dir, args.no_spef
-    )
+    # If only need to parse report files, no need to setup with all the tcl generated
+    # Only send necessary information
+    if not args.parse_report_only:
+        num_errors += setup_job_manager_with_report_timing_tasks(
+            args.root_directory, task_mgr, device_mgr, tool_mgr, job_mgr, rpt_dir, args.no_spef
+        )
+        num_errors += setup_job_manager_with_report_power_tasks(
+            args.root_directory, task_mgr, device_mgr, tool_mgr, job_mgr, rpt_dir, args.no_spef
+        )
+        num_errors += setup_job_manager_with_report_benchmark_timing_tasks(
+            args.root_directory, task_mgr, device_mgr, tool_mgr, job_mgr, rpt_dir, args.no_spef
+        )
 
     # Run QREF and check errors
     if args.file_generation_only or args.parse_report_only:

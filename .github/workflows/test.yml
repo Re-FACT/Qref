@@ -75,9 +75,11 @@ jobs:
           make generate_report_timing_script_only
           make report_fpga_timing
           make generate_timing_summary
+
           make generate_report_leakage_script_only
           make report_fpga_leakage
           make generate_leakage_summary
+
           make generate_report_config_power_script_only
           make report_fpga_config_power
           make generate_config_power_summary
@@ -90,3 +92,20 @@ jobs:
           make generate_report_benchmark_timing_script_only
           make report_fpga_benchmark_timing
           make generate_benchmark_timing_summary
+
+      - name: Running test2
+        shell: bash
+        run: |
+          cd tests/tasks/fabric_timing_sky130
+          make clean
+          make generate_report_io_timing_script_only
+          make report_io_timing
+          make generate_io_timing_summary
+
+          make generate_report_cb_timing_script_only
+          make report_cb_timing
+          make generate_cb_timing_summary
+# TODO: Enable when the netlist is updated with buffer insertion
+#          make generate_report_sb_timing_script_only
+#          make report_sb_timing
+#          make generate_sb_timing_summary
