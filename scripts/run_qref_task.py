@@ -446,8 +446,6 @@ def generate_sta_task_bitstream_sdc(task_mgr, sta_task, device_mgr, qref_rundir)
     sdc_mgr = qref_sdc_manager.QrefSdcManager()
     sdc_mgr.set_input_bitstream_base_file(task_mgr.report_timing_bitstream_base_file(sta_task))
     sdc_mgr.set_input_bitstream_value_file(task_mgr.report_timing_bitstream_value_file(sta_task))
-    sdc_mgr.set_device_name(task_mgr.device_name())
-    sdc_mgr.set_device_version(task_mgr.device_version())
     sdc_mgr.set_output_sdc_file(sdc_fname)
     status = sdc_mgr.run_bitstream2sdc()
     if status:
