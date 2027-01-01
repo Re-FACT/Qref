@@ -1,0 +1,152 @@
+technology:
+  corner: ff_100C_1v95
+netlist:
+  root: ./netlist
+  exclude:
+    - fabric_netlists.v
+    - sky130_fd_sc_hd.v
+  type: gl
+  on_chip_variation: false
+rc_parasitics:
+  root: ./spef
+  include: false
+report_timing:
+  - name: rst_rise_latency_rst_rise_latencyrst_idx_sweep_0
+    tool: opensta
+    current_design:
+      - fpga_top
+    report_file: ./reports/opensta_raw/timing/gl/ff_100C_1v95/[current_design]/rst_rise_latencyrst_idx_sweep_0.rpt
+    path:
+      from_pin:
+        - "[get_ports reset[0]]"
+      to_pin:
+        - "[get_pins fpga_core*/tile_*__*_/grid_clb_*/logical_tile_clb_mode_clb__0/*/fracff_wrapper_0_/u_pff/*/R*]"
+        - "[get_pins fpga_core*/tile_*__*_/grid_io_*/*io_pi*/*/*/*/u_pff/*/R*]"
+        - "[get_pins fpga_core*/tile_*__*_/grid_io_*/*io_po*/*/*/*/u_pff/*/R*]"
+      max_delay: 0
+      min_delay: 100
+      delay_type: comb_max
+      clock_group: CLK0
+      nworst: 1
+      max_paths: 1000
+    sdc:
+      - ./sdc/disable_comb_loops.tcl
+      - ./sdc/gclk.tcl
+    bitstream:
+      base: ./sdc/bitstream_base.xml.gz
+      value: ./sdc/bitstream_rst0_on.xml.gz
+  - name: rst_rise_latency_rst_rise_latencyrst_idx_sweep_1
+    tool: opensta
+    current_design:
+      - fpga_top
+    report_file: ./reports/opensta_raw/timing/gl/ff_100C_1v95/[current_design]/rst_rise_latencyrst_idx_sweep_1.rpt
+    path:
+      from_pin:
+        - "[get_ports reset[1]]"
+      to_pin:
+        - "[get_pins fpga_core*/tile_*__*_/grid_clb_*/logical_tile_clb_mode_clb__0/*/fracff_wrapper_0_/u_pff/*/R*]"
+        - "[get_pins fpga_core*/tile_*__*_/grid_io_*/*io_pi*/*/*/*/u_pff/*/R*]"
+        - "[get_pins fpga_core*/tile_*__*_/grid_io_*/*io_po*/*/*/*/u_pff/*/R*]"
+      max_delay: 0
+      min_delay: 100
+      delay_type: comb_max
+      clock_group: CLK0
+      nworst: 1
+      max_paths: 1000
+    sdc:
+      - ./sdc/disable_comb_loops.tcl
+      - ./sdc/gclk.tcl
+    bitstream:
+      base: ./sdc/bitstream_base.xml.gz
+      value: ./sdc/bitstream_rst1_on.xml.gz
+  - name: rst_fall_latency_rst_fall_latencyrst_idx_sweep_0
+    tool: opensta
+    current_design:
+      - fpga_top
+    report_file: ./reports/opensta_raw/timing/gl/ff_100C_1v95/[current_design]/rst_fall_latencyrst_idx_sweep_0.rpt
+    path:
+      from_pin:
+        - "[get_ports reset[0]]"
+      to_pin:
+        - "[get_pins fpga_core*/tile_*__*_/grid_clb_*/logical_tile_clb_mode_clb__0/*/fracff_wrapper_0_/u_pff/*/R*]"
+        - "[get_pins fpga_core*/tile_*__*_/grid_io_*/*io_pi*/*/*/*/u_pff/*/R*]"
+        - "[get_pins fpga_core*/tile_*__*_/grid_io_*/*io_po*/*/*/*/u_pff/*/R*]"
+      max_delay: 0
+      min_delay: 100
+      delay_type: comb_max
+      clock_group: CLK0
+      nworst: 1
+      max_paths: 1000
+    sdc:
+      - ./sdc/disable_comb_loops.tcl
+      - ./sdc/gclk.tcl
+    bitstream:
+      base: ./sdc/bitstream_base.xml.gz
+      value: ./sdc/bitstream_rst0_on.xml.gz
+  - name: rst_fall_latency_rst_fall_latencyrst_idx_sweep_1
+    tool: opensta
+    current_design:
+      - fpga_top
+    report_file: ./reports/opensta_raw/timing/gl/ff_100C_1v95/[current_design]/rst_fall_latencyrst_idx_sweep_1.rpt
+    path:
+      from_pin:
+        - "[get_ports reset[1]]"
+      to_pin:
+        - "[get_pins fpga_core*/tile_*__*_/grid_clb_*/logical_tile_clb_mode_clb__0/*/fracff_wrapper_0_/u_pff/*/R*]"
+        - "[get_pins fpga_core*/tile_*__*_/grid_io_*/*io_pi*/*/*/*/u_pff/*/R*]"
+        - "[get_pins fpga_core*/tile_*__*_/grid_io_*/*io_po*/*/*/*/u_pff/*/R*]"
+      max_delay: 0
+      min_delay: 100
+      delay_type: comb_max
+      clock_group: CLK0
+      nworst: 1
+      max_paths: 1000
+    sdc:
+      - ./sdc/disable_comb_loops.tcl
+      - ./sdc/gclk.tcl
+    bitstream:
+      base: ./sdc/bitstream_base.xml.gz
+      value: ./sdc/bitstream_rst1_on.xml.gz
+timing_summary:
+  - name: rst_fall_latency
+    distribution:
+      table: ./reports/summary/gl/ff_100C_1v95/rst_fall_latency_dist.csv
+      histogram: ./reports/summary/gl/ff_100C_1v95/rst_fall_latency_dist.png
+    yaml:
+      name: ./reports/summary/gl/ff_100C_1v95/timing_timing_grst_ff_100C_1v95.yaml
+      append: false
+      variable:
+        - RST_FALL_LATENCY
+      timing_data: arrival time
+      data_type: Max
+      scale_factor: 1
+    csv:
+      name: ./reports/summary/gl/ff_100C_1v95/timing_timing_grst_ff_100C_1v95.csv
+      append: false
+      variable:
+        - reset fall latency
+      timing_data: arrival time
+    timing_tasks:
+      - rst_fall_latency_rst_fall_latencyrst_idx_sweep_0
+      - rst_fall_latency_rst_fall_latencyrst_idx_sweep_1
+  - name: rst_rise_latency
+    distribution:
+      table: ./reports/summary/gl/ff_100C_1v95/rst_rise_latency_dist.csv
+      histogram: ./reports/summary/gl/ff_100C_1v95/rst_rise_latency_dist.png
+    yaml:
+      name: ./reports/summary/gl/ff_100C_1v95/timing_timing_grst_ff_100C_1v95.yaml
+      append: true
+      variable:
+        - RST_RISE_LATENCY
+      timing_data: arrival time
+      data_type: Max
+      scale_factor: 2.24
+    csv:
+      name: ./reports/summary/gl/ff_100C_1v95/timing_timing_grst_ff_100C_1v95.csv
+      append: true
+      variable:
+        - reset rise latency
+      timing_data: arrival time
+    timing_tasks:
+      - rst_rise_latency_rst_rise_latencyrst_idx_sweep_0
+      - rst_rise_latency_rst_rise_latencyrst_idx_sweep_1
