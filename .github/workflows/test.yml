@@ -109,3 +109,16 @@ jobs:
           make generate_report_sb_timing_script_only
           make report_sb_timing
           make generate_sb_timing_summary
+
+      - name: Running test3
+        shell: bash
+        run: |
+          cd tests/tasks/gclk_timing_sky130
+          make clean
+          make generate_report_gclk_timing_script_only
+          make report_gclk_timing
+          make generate_gclk_timing_summary
+
+          make generate_report_grst_timing_script_only
+          make report_grst_timing
+          make generate_grst_timing_summary
