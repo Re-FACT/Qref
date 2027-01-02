@@ -20,9 +20,13 @@ report_timing:
       from_pin:
         - "[get_ports reset[0]]"
       to_pin:
-        - "[get_pins fpga_core*/tile_*__*_/grid_clb_*/logical_tile_clb_mode_clb__0/*/fracff_wrapper_0_/u_pff/*/R*]"
-        - "[get_pins fpga_core*/tile_*__*_/grid_io_*/*io_pi*/*/*/*/u_pff/*/R*]"
-        - "[get_pins fpga_core*/tile_*__*_/grid_io_*/*io_po*/*/*/*/u_pff/*/R*]"
+        - "[get_pins fpga_core*/tile_*__*_/grid_clb_*/logical_tile_clb_mode_clb__0/*/fracff_wrapper_0_/u_pff/clr_i]"
+        - "[get_pins fpga_core*/tile_*__*_/grid_io_*/*io_pi*/*/*/*/u_pff/clr_i]"
+        - "[get_pins fpga_core*/tile_*__*_/grid_io_*/*io_po*/*/*/*/u_pff/clr_i]"
+# FIXME: OpenSTA can see the timing arc to the u_pff/clr_i port but no timing arc from the clr_i port to the RESET_B port of the dff standard cell inside. So, the ending point is defined at the clr_i port for now. The problem could be a bug of OpenSTA or the bitstream disabled the timing arc. Require an investigation 
+#        - "[get_pins fpga_core*/tile_*__*_/grid_clb_*/logical_tile_clb_mode_clb__0/*/fracff_wrapper_0_/u_pff/*/R*]"
+#        - "[get_pins fpga_core*/tile_*__*_/grid_io_*/*io_pi*/*/*/*/u_pff/*/R*]"
+#        - "[get_pins fpga_core*/tile_*__*_/grid_io_*/*io_po*/*/*/*/u_pff/*/R*]"
       max_delay: 0
       min_delay: 100
       delay_type: comb_max
@@ -44,9 +48,12 @@ report_timing:
       from_pin:
         - "[get_ports reset[1]]"
       to_pin:
-        - "[get_pins fpga_core*/tile_*__*_/grid_clb_*/logical_tile_clb_mode_clb__0/*/fracff_wrapper_0_/u_pff/*/R*]"
-        - "[get_pins fpga_core*/tile_*__*_/grid_io_*/*io_pi*/*/*/*/u_pff/*/R*]"
-        - "[get_pins fpga_core*/tile_*__*_/grid_io_*/*io_po*/*/*/*/u_pff/*/R*]"
+        - "[get_pins fpga_core*/tile_*__*_/grid_clb_*/logical_tile_clb_mode_clb__0/*/fracff_wrapper_0_/u_pff/clr_i]"
+        - "[get_pins fpga_core*/tile_*__*_/grid_io_*/*io_pi*/*/*/*/u_pff/clr_i]"
+        - "[get_pins fpga_core*/tile_*__*_/grid_io_*/*io_po*/*/*/*/u_pff/clr_i]"
+#        - "[get_pins fpga_core*/tile_*__*_/grid_clb_*/logical_tile_clb_mode_clb__0/*/fracff_wrapper_0_/u_pff/*/R*]"
+#        - "[get_pins fpga_core*/tile_*__*_/grid_io_*/*io_pi*/*/*/*/u_pff/*/R*]"
+#        - "[get_pins fpga_core*/tile_*__*_/grid_io_*/*io_po*/*/*/*/u_pff/*/R*]"
       max_delay: 0
       min_delay: 100
       delay_type: comb_max
@@ -68,9 +75,12 @@ report_timing:
       from_pin:
         - "[get_ports reset[0]]"
       to_pin:
-        - "[get_pins fpga_core*/tile_*__*_/grid_clb_*/logical_tile_clb_mode_clb__0/*/fracff_wrapper_0_/u_pff/*/R*]"
-        - "[get_pins fpga_core*/tile_*__*_/grid_io_*/*io_pi*/*/*/*/u_pff/*/R*]"
-        - "[get_pins fpga_core*/tile_*__*_/grid_io_*/*io_po*/*/*/*/u_pff/*/R*]"
+        - "[get_pins fpga_core*/tile_*__*_/grid_clb_*/logical_tile_clb_mode_clb__0/*/fracff_wrapper_0_/u_pff/clr_i]"
+        - "[get_pins fpga_core*/tile_*__*_/grid_io_*/*io_pi*/*/*/*/u_pff/clr_i]"
+        - "[get_pins fpga_core*/tile_*__*_/grid_io_*/*io_po*/*/*/*/u_pff/clr_i]"
+#        - "[get_pins fpga_core*/tile_*__*_/grid_clb_*/logical_tile_clb_mode_clb__0/*/fracff_wrapper_0_/u_pff/*/R*]"
+#        - "[get_pins fpga_core*/tile_*__*_/grid_io_*/*io_pi*/*/*/*/u_pff/*/R*]"
+#        - "[get_pins fpga_core*/tile_*__*_/grid_io_*/*io_po*/*/*/*/u_pff/*/R*]"
       max_delay: 0
       min_delay: 100
       delay_type: comb_max
@@ -92,9 +102,12 @@ report_timing:
       from_pin:
         - "[get_ports reset[1]]"
       to_pin:
-        - "[get_pins fpga_core*/tile_*__*_/grid_clb_*/logical_tile_clb_mode_clb__0/*/fracff_wrapper_0_/u_pff/*/R*]"
-        - "[get_pins fpga_core*/tile_*__*_/grid_io_*/*io_pi*/*/*/*/u_pff/*/R*]"
-        - "[get_pins fpga_core*/tile_*__*_/grid_io_*/*io_po*/*/*/*/u_pff/*/R*]"
+        - "[get_pins fpga_core*/tile_*__*_/grid_clb_*/logical_tile_clb_mode_clb__0/*/fracff_wrapper_0_/u_pff/clr_i]"
+        - "[get_pins fpga_core*/tile_*__*_/grid_io_*/*io_pi*/*/*/*/u_pff/clr_i]"
+        - "[get_pins fpga_core*/tile_*__*_/grid_io_*/*io_po*/*/*/*/u_pff/clr_i]"
+#        - "[get_pins fpga_core*/tile_*__*_/grid_clb_*/logical_tile_clb_mode_clb__0/*/fracff_wrapper_0_/u_pff/*/R*]"
+#        - "[get_pins fpga_core*/tile_*__*_/grid_io_*/*io_pi*/*/*/*/u_pff/*/R*]"
+#        - "[get_pins fpga_core*/tile_*__*_/grid_io_*/*io_po*/*/*/*/u_pff/*/R*]"
       max_delay: 0
       min_delay: 100
       delay_type: comb_max
