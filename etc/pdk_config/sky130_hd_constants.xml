@@ -32,6 +32,10 @@
       <sclib>tt_025C_1v80</sclib>
       <rc>cn_25c</rc>
     </corner>
+    <corner name="ff_100C_1v95">
+      <sclib>ff_100C_1v95</sclib>
+      <rc>cn_25c</rc>
+    </corner>
   </corner_map>
   <design>
     <testbench_module_postfix>_top_formal_verification</testbench_module_postfix>
